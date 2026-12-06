@@ -100,7 +100,7 @@ default_ferrum_image() {
     grep -vE '^[[:space:]]*(#|$)' "$pin_file" | head -n1
     return
   fi
-  echo "ghcr.io/synapticfour/ferrum:2bd147c99735866ac9cfb530f62ef984c8efce8b"
+  echo "ghcr.io/synapticfour/ferrum:v0.3.18-edge"
 }
 
 merge_env_file() {

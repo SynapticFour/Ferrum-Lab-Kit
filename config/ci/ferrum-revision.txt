@@ -1,3 +1,3 @@
 # Git revision on https://github.com/SynapticFour/Ferrum.git (must match lab-kit-ferrum/Cargo.toml).
-# Current pin: Ferrum tag v0.3.2 (suite join).
-2bd147c99735866ac9cfb530f62ef984c8efce8b
+# Current pin: Ferrum tag v0.3.18. jsonwebtoken 12, rsa 0.10.
+df8c113e4c136754a54a755e6937c2c4cd4872ad
