@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BRA workbench companion** — `[bra]` config, `bra.yml`, CLI `--with-bra`, profile `bra-companion`. Lab Kit does not ship a BRA image (`BRA_IMAGE` required). Not a combo SKU. [docs/BRA-CO-DEPLOY.md](docs/BRA-CO-DEPLOY.md).
 - **SPDX on first-party `.rs`** — `// SPDX-License-Identifier: Apache-2.0`; CI `spdx.yml`.
 - Pin Ferrum **v0.3.18** (`df8c113e`) for `ferrum-core` and the published GHCR tags `v0.3.18`, `v0.3.18-edge`, `v0.3.18-edge-infra`.
+- Toolchain is rustc **1.100**. `ferrum-core` 0.3.18 declares that rust-version. rustc 1.91.1 cannot compile the pin.
 - Solum sidecar pin **v0.1.0** (same tag as Solum-Demo). Historical companion SHA `6b4519c` is retired.
 - ga4gh-infra Compose image tags **0.2.3** (`ga4gh-infra-v0.2.3` stack publish).
 

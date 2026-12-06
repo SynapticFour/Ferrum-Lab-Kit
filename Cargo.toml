@@ -16,7 +16,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/SynapticFour/Ferrum-Lab-Kit"
-rust-version = "1.91.1"
+rust-version = "1.100"
 
 [workspace.dependencies]
 anyhow = "1.0"
