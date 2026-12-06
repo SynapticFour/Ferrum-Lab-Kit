@@ -366,7 +366,7 @@ mod tests {
             if issuer != "https://visas.test" || kid != "test-kid" {
                 return Err(AuthError::Oidc("unexpected iss/kid".into()));
             }
-            Ok(DecodingKey::from_secret(TEST_HS))
+            Ok(DecodingKey::from_secret(TEST_HS).expect("test hmac key"))
         }
     }
 
@@ -384,7 +384,12 @@ mod tests {
                 "by": "dac"
             }
         });
-        encode(&header, &claims, &EncodingKey::from_secret(TEST_HS)).unwrap()
+        encode(
+            &header,
+            &claims,
+            &EncodingKey::from_secret(TEST_HS).expect("test hmac key"),
+        )
+        .unwrap()
     }
 
     #[test]
