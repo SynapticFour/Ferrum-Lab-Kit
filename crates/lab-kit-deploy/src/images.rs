@@ -104,7 +104,7 @@ fn first_pin(raw: &str) -> String {
     raw.lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#'))
-        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.3.18")
+        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.3.22")
         .to_string()
 }
 

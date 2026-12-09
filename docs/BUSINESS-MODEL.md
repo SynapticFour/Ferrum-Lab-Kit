@@ -2,7 +2,7 @@
 
 The software is free under the Apache License, Version 2.0. See [LICENSE](../LICENSE) and [LICENSING-HISTORY.md](../LICENSING-HISTORY.md). Paid are services and commitments. Prices are on the [consulting page](https://synapticfour.com/en/consulting/).
 
-The pinned Ferrum version is v0.3.18, Apache-2.0. v0.3.2 was BUSL-1.1. See Ferrum's [LICENSING-HISTORY.md](https://github.com/SynapticFour/Ferrum/blob/main/LICENSING-HISTORY.md).
+The pinned Ferrum version is v0.3.22, Apache-2.0. v0.3.2 was BUSL-1.1. See Ferrum's [LICENSING-HISTORY.md](https://github.com/SynapticFour/Ferrum/blob/main/LICENSING-HISTORY.md).
 
 This page is not legal advice and not a price list.
 

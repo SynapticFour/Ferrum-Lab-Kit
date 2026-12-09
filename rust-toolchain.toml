@@ -1,4 +1,4 @@
 [toolchain]
-# ferrum-core 0.3.18 declares rust-version 1.100. Bump this with that pin.
+# ferrum-core 0.3.22 declares rust-version 1.100. Bump this with that pin.
 channel = "1.100"
 components = ["rustfmt", "clippy"]

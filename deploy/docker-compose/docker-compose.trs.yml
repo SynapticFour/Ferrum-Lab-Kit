@@ -1,6 +1,6 @@
 # Unpublished: there is no public synapticfour/ferrum-trs image or version tag.
 # :latest is not a pin — do not invent one. Default path is docker-compose.gateway.yml
-# (ghcr.io/synapticfour/ferrum:v0.3.18).
+# (ghcr.io/synapticfour/ferrum:v0.3.22).
 # Opt-in only: lab-kit generate compose --legacy-per-service
 services:
   trs:
