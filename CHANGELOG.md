@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Ferrum crate and image pin is tag **v0.3.22** (`93917738`), Apache-2.0. Published tags are `v0.3.22`, `v0.3.22-edge`, and `v0.3.22-edge-infra`. The previous pin v0.3.18 is not retagged.
+- **serde_json 1.0.157** — cargo-deny RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659. The lock no longer has 1.0.154.
 - Licence is Apache-2.0 from this commit. Versions released before this change were published under the Business Source License 1.1. See [LICENSING-HISTORY.md](LICENSING-HISTORY.md). The Ferrum crate pin is v0.3.22 (`93917738`), Apache-2.0. The previous pin v0.3.2 was BUSL-1.1.
 - **Field board** — Pi kit, `install-on-pi.sh`, and `field-edge` memory cap speak one hardware line: Raspberry Pi 5, 8 GB (16 GB accepted), 64-bit, USB SSD or NVMe. The installer refuses other boards, 32-bit OS, `MemTotal` under 7000 MB, and a data directory on `mmcblk`. Ferrum stays at 3072 MB so Solum Track A and ga4gh-infra fit on that board. No installer profile for Mk1C, Illumina, or rack servers.
 - Legacy per-service Compose fragments and Helm `services.*` images stay unpublished placeholder names. `:latest` there is not a pin; there is no public `synapticfour/ferrum-wes` (etc.) tag to invent. Default path remains `gateway.image` tag `v0.3.22`.
