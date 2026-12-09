@@ -88,6 +88,13 @@ spec:
               value: {{ .tes_slurm_partition | quote }}
             {{- end }}
             {{- end }}
+            {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
+            {{- $_ := required "S3 storage needs gateway.crypt4gh.keySecret: Ferrum v0.3.23 encrypts uploads by default and does not start without a node key (ADR-041)" .Values.gateway.crypt4gh.keySecret }}
+            - name: FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR
+              value: /data/ferrum/keys
+            - name: FERRUM_ENCRYPTION__GENERATE_NODE_KEY
+              value: "false"
+            {{- end }}
             {{- if .Values.solum.enabled }}
             - name: FERRUM_SOLUM__BASE_URL
               value: http://{{ include "ferrum-lab-kit.name" . }}-solum:8787
@@ -98,10 +105,23 @@ spec:
                   key: sidecar-token
                   optional: true
             {{- end }}
+          {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
+          volumeMounts:
+            - name: crypt4gh-keys
+              mountPath: /data/ferrum/keys
+              readOnly: true
+          {{- end }}
           readinessProbe:
             httpGet:
               path: /health
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
+      {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
+      volumes:
+        - name: crypt4gh-keys
+          secret:
+            secretName: {{ .Values.gateway.crypt4gh.keySecret }}
+            defaultMode: 0400
+      {{- end }}
 {{- end }}

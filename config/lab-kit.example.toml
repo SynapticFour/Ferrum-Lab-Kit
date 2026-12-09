@@ -30,6 +30,9 @@ scopes = ["openid", "profile", "email", "offline_access", "ga4gh_passport_v1"]
 # bucket = "genomic-data"
 # S3 credentials are not copied into Compose. Set FERRUM_S3_ACCESS_KEY_ID /
 # FERRUM_S3_SECRET_ACCESS_KEY in the environment.
+# Helm only: Secret with the Crypt4GH node key (node.sec, node.pub). Ferrum
+# v0.3.23 encrypts uploads by default and needs it for S3 (Compose uses a volume).
+# crypt4gh_key_secret = "ferrum-crypt4gh-node"
 
 # [services.wes]
 # workflow_engine = "nextflow"

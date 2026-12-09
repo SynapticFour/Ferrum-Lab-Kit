@@ -35,6 +35,15 @@ pub fn generate_helm_values(cfg: &LabKitConfig, output_path: &Path) -> Result<()
             port: 8080,
             enable,
             adapters: adapter_runtime(cfg),
+            crypt4gh: Crypt4ghVals {
+                key_secret: cfg
+                    .services
+                    .drs
+                    .as_ref()
+                    .and_then(|d| d.s3.as_ref())
+                    .and_then(|s3| s3.crypt4gh_key_secret.clone())
+                    .unwrap_or_default(),
+            },
         },
         solum: SolumVals {
             enabled: solum_enabled,
@@ -108,6 +117,15 @@ struct GatewayVals {
     port: u16,
     enable: EnableFlags,
     adapters: AdapterRuntime,
+    crypt4gh: Crypt4ghVals,
+}
+
+/// Crypt4GH node key for S3 storage (Ferrum ADR-041). The chart refuses to
+/// render S3 without it, because the gateway would not start.
+#[derive(Serialize, Default)]
+struct Crypt4ghVals {
+    #[serde(rename = "keySecret")]
+    key_secret: String,
 }
 
 /// Maps `lab-kit-adapters` config (POSIX/S3/SLURM) onto Ferrum env consumed by the gateway chart.
@@ -285,5 +303,35 @@ compute_backend = "slurm"
         assert!(yaml.contains("wes_backend: slurm"));
         assert!(yaml.contains("tes_backend: slurm"));
         assert!(yaml.contains("wes_slurm_partition: batch"));
+        assert!(yaml.contains("keySecret: ''"));
+    }
+
+    #[test]
+    fn helm_values_carry_the_crypt4gh_key_secret_for_s3() {
+        let raw = r#"
+schema_version = 1
+
+[lab]
+name = "S3 Lab"
+environment = "demo"
+
+[auth]
+provider = "none"
+
+[services.drs]
+storage_backend = "s3"
+
+[services.drs.s3]
+endpoint = "http://seaweedfs.internal:8333"
+bucket = "genomes"
+crypt4gh_key_secret = "ferrum-crypt4gh-node"
+"#;
+        let cfg = parse_config(raw).unwrap();
+        let dir = tempdir().unwrap();
+        let out = dir.path().join("values.yaml");
+        generate_helm_values(&cfg, &out).unwrap();
+        let yaml = fs::read_to_string(&out).unwrap();
+        assert!(yaml.contains("storage_backend: s3"));
+        assert!(yaml.contains("keySecret: ferrum-crypt4gh-node"));
     }
 }

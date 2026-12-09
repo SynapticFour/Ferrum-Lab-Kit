@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **S3 storage with Ferrum v0.3.23's default encryption.** Ferrum v0.3.23 encrypts uploads with Crypt4GH by default and does not start with S3 storage and no key directory (Ferrum ADR-041), so an S3 profile (e.g. `drs-wes`) generated with the v0.3.23 pin would not have started. `generate compose` now mounts a named volume `ferrum-crypt4gh-keys` at `/data/ferrum/keys` and sets `FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR`; the gateway creates the key there. `generate helm` takes `[services.drs.s3] crypt4gh_key_secret` into `gateway.crypt4gh.keySecret`; the chart mounts the Secret read-only, turns key generation off, and refuses to render S3 without it. Local storage is unchanged (key next to the objects). Conformance workflow gains a `helm-template` job for these three cases.
 - Ferrum crate and image pin is tag **v0.3.23** (`5b0156d3`), Apache-2.0. Published tags are `v0.3.23`, `v0.3.23-edge`, and `v0.3.23-edge-infra`. The previous pin v0.3.22 is not retagged.
 - **aws-smithy-json 0.62.7** — cargo-deny RUSTSEC-2026-0661. `aws-config` 1.8.18 selects the patched decoder. 0.62.5 does not resolve beside that release.
 - **serde_json 1.0.157** — cargo-deny RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659. The lock no longer has 1.0.154.
