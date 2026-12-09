@@ -8,7 +8,7 @@ This repository follows Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
 **`v0.2.0-alpha`** (2026-08-15) pins Ferrum `a4ba89911e207b9597e03c321f0e18ea9112d57a` and selects GHCR variants `:<sha>` (full), `:<sha>-edge`, `:<sha>-edge-infra`.
 
-**main (unreleased)** pins Ferrum **v0.3.22** `939177386ef6071bf56f97fb6b3906e6f2c13afc`. Images are the published tags `v0.3.22`, `v0.3.22-edge`, and `v0.3.22-edge-infra`. If a pull fails, build Ferrum from that SHA (`./scripts/build-variant-image.sh` or `deploy/Dockerfile`) or set `FERRUM_IMAGE`. `lab-kit build image` wraps the same Dockerfile for a local/custom architecture.
+**main (unreleased)** pins Ferrum **v0.3.23** `5b0156d39afa4e5f5432348530b3442976d61f5a`. Images are the published tags `v0.3.23`, `v0.3.23-edge`, and `v0.3.23-edge-infra`. If a pull fails, build Ferrum from that SHA (`./scripts/build-variant-image.sh` or `deploy/Dockerfile`) or set `FERRUM_IMAGE`. `lab-kit build image` wraps the same Dockerfile for a local/custom architecture.
 
 Subsequent tags follow the process below. Do **not** tag until CI is green on `main` and image pins match a published (or documented build-from-source) Ferrum revision.
 

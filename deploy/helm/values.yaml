@@ -11,7 +11,7 @@ lab:
 
 gateway:
   enabled: false
-  image: ghcr.io/synapticfour/ferrum:v0.3.22
+  image: ghcr.io/synapticfour/ferrum:v0.3.23
   port: 8080
   enable:
     drs: false
@@ -38,7 +38,7 @@ solum:
 # Legacy placeholders (unpublished) — not used by the default gateway chart path.
 # There are no public synapticfour/ferrum-{drs,wes,…} images. :latest is not a pin;
 # do not invent a version. Use gateway.image
-# (ghcr.io/synapticfour/ferrum:v0.3.22) instead.
+# (ghcr.io/synapticfour/ferrum:v0.3.23) instead.
 # Opt-in: lab-kit generate helm --legacy-per-service
 services:
   drs:

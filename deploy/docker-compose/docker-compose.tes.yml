@@ -1,6 +1,6 @@
 # Unpublished: there is no public synapticfour/ferrum-tes image or version tag.
 # :latest is not a pin — do not invent one. Default path is docker-compose.gateway.yml
-# (ghcr.io/synapticfour/ferrum:v0.3.22).
+# (ghcr.io/synapticfour/ferrum:v0.3.23).
 # Opt-in only: lab-kit generate compose --legacy-per-service
 services:
   tes:
