@@ -276,6 +276,7 @@ fn apply_lab_kit_runtime_env(
     cfg: &LabKitConfig,
     _registry: &ServiceRegistry,
 ) -> Result<(), DeployError> {
+    let mut needs_key_volume = false;
     let Ok(env) = gateway_env_map(merged) else {
         return Ok(());
     };
@@ -298,6 +299,16 @@ fn apply_lab_kit_runtime_env(
             if let Some(region) = &s3.region {
                 insert_env(env, "FERRUM_STORAGE__S3_REGION", region);
             }
+            // Ferrum v0.3.23 encrypts uploads by default and does not start with S3
+            // storage and no key directory (Ferrum ADR-041). The key pair lives on a
+            // named volume; the gateway creates it on first start. Back it up: the
+            // objects in S3 cannot be read without it.
+            insert_env(
+                env,
+                "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR",
+                CRYPT4GH_KEY_DIR_IN_CONTAINER,
+            );
+            needs_key_volume = true;
         } else if let Some(posix) = &drs.posix {
             insert_env(env, "FERRUM_STORAGE__BACKEND", "local");
             insert_env(env, "FERRUM_STORAGE__BASE_PATH", &posix.root);
@@ -420,6 +431,49 @@ fn apply_lab_kit_runtime_env(
         insert_env(env, "FERRUM_AUTH__REQUIRE_AUTH", "true");
     }
 
+    if needs_key_volume {
+        add_gateway_volume(merged, CRYPT4GH_KEY_VOLUME, CRYPT4GH_KEY_DIR_IN_CONTAINER)?;
+    }
+
+    Ok(())
+}
+
+/// Crypt4GH node key directory in the gateway container for S3 storage.
+const CRYPT4GH_KEY_DIR_IN_CONTAINER: &str = "/data/ferrum/keys";
+/// Named volume that keeps the node key pair across container rebuilds.
+const CRYPT4GH_KEY_VOLUME: &str = "ferrum-crypt4gh-keys";
+
+/// Mounts a named volume into `ferrum-gateway` and declares it at the top level.
+fn add_gateway_volume(merged: &mut Value, volume: &str, target: &str) -> Result<(), DeployError> {
+    let root = merged
+        .as_mapping_mut()
+        .ok_or_else(|| DeployError::Msg("compose root must be a mapping".into()))?;
+    let gateway = root
+        .get_mut(Value::String("services".into()))
+        .and_then(Value::as_mapping_mut)
+        .and_then(|s| s.get_mut(Value::String("ferrum-gateway".into())))
+        .and_then(Value::as_mapping_mut)
+        .ok_or_else(|| DeployError::Msg("ferrum-gateway service missing".into()))?;
+    let mounts = gateway
+        .entry(Value::String("volumes".into()))
+        .or_insert_with(|| Value::Sequence(Vec::new()));
+    let mounts = mounts
+        .as_sequence_mut()
+        .ok_or_else(|| DeployError::Msg("ferrum-gateway.volumes must be a list".into()))?;
+    let mount = Value::String(format!("{volume}:{target}"));
+    if !mounts.contains(&mount) {
+        mounts.push(mount);
+    }
+    let top = root
+        .entry(Value::String("volumes".into()))
+        .or_insert_with(|| Value::Mapping(Mapping::new()));
+    if top.is_null() {
+        *top = Value::Mapping(Mapping::new());
+    }
+    top.as_mapping_mut()
+        .ok_or_else(|| DeployError::Msg("top-level volumes must be a mapping".into()))?
+        .entry(Value::String(volume.into()))
+        .or_insert_with(|| Value::Mapping(Mapping::new()));
     Ok(())
 }
 
@@ -829,5 +883,24 @@ secret_key = "SUPERSECRETSECRET"
         assert!(merged.contains("${FERRUM_S3_SECRET_ACCESS_KEY}"));
         assert!(!merged.contains("SUPERSECRETKEY"));
         assert!(!merged.contains("SUPERSECRETSECRET"));
+
+        // Ferrum v0.3.23 needs a key directory for S3 (ADR-041): named volume + env.
+        let doc: Value = serde_yaml::from_str(&merged).unwrap();
+        let gw = &doc["services"]["ferrum-gateway"];
+        assert_eq!(
+            gw["environment"]["FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR"].as_str(),
+            Some("/data/ferrum/keys")
+        );
+        let mounts: Vec<&str> = gw["volumes"]
+            .as_sequence()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert!(
+            mounts.contains(&"ferrum-crypt4gh-keys:/data/ferrum/keys"),
+            "{mounts:?}"
+        );
+        assert!(doc["volumes"]["ferrum-crypt4gh-keys"].is_mapping());
     }
 }

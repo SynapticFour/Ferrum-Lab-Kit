@@ -25,6 +25,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  helm-template:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.16.4
+      - name: Render gateway chart (local, S3 with key Secret, S3 without)
+        run: |
+          set -euo pipefail
+          helm lint deploy/helm --set gateway.enabled=true --set gateway.enable.drs=true
+          helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.drs=true \
+            --set gateway.adapters.storage_backend=local > /tmp/local.yaml
+          ! grep -q CRYPT4GH_KEY_DIR /tmp/local.yaml
+          helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.drs=true \
+            --set gateway.adapters.storage_backend=s3 --set gateway.crypt4gh.keySecret=ferrum-crypt4gh-node > /tmp/s3.yaml
+          grep -q "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR" /tmp/s3.yaml
+          grep -q "secretName: ferrum-crypt4gh-node" /tmp/s3.yaml
+          if helm template t deploy/helm --set gateway.enabled=true --set gateway.adapters.storage_backend=s3 > /tmp/bad.yaml 2>/tmp/bad.err; then
+            echo "S3 without keySecret must not render" >&2; exit 1
+          fi
+          grep -q "gateway.crypt4gh.keySecret" /tmp/bad.err
+          echo OK
+
   compose-profile:
     runs-on: ubuntu-latest
     steps:

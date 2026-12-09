@@ -28,6 +28,14 @@ gateway:
     tes_backend: ""
     wes_slurm_partition: ""
     tes_slurm_partition: ""
+  # Ferrum >= v0.3.23 encrypts uploads with Crypt4GH by default (ADR-041). With
+  # local storage the gateway creates the node key next to the objects. With S3
+  # there is no default: name a Secret with node.sec and node.pub, e.g.
+  #   kubectl create secret generic ferrum-crypt4gh-node \
+  #     --from-file=node.sec --from-file=node.pub
+  # The chart refuses to render S3 storage without it. Back the key up.
+  crypt4gh:
+    keySecret: ""
 
 solum:
   enabled: false

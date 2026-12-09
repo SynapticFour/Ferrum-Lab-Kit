@@ -38,6 +38,11 @@ These traits live in **this repository**. They are **not** linked into the Ferru
 
 S3 keys in `lab-kit.toml` are **not** copied into Compose. Set `FERRUM_S3_ACCESS_KEY_ID` / `FERRUM_S3_SECRET_ACCESS_KEY` in the environment.
 
+**Crypt4GH node key with S3.** Ferrum v0.3.23 encrypts uploads by default and does not start with S3 storage and no key directory ([Ferrum ADR-041](https://github.com/SynapticFour/Ferrum/blob/main/DECISIONS.md)). With local storage the key sits next to the objects and nothing needs configuring.
+
+- **Compose:** `generate compose` mounts the named volume `ferrum-crypt4gh-keys` at `/data/ferrum/keys` and sets `FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR`. The gateway creates the key pair on first start. Back up `node.sec` from that volume, apart from the S3 data: without it the objects cannot be read.
+- **Helm:** create a Secret with `node.sec` and `node.pub` (for example from `crypt4gh-keygen`, or from a first Compose start) and name it in `[services.drs.s3] crypt4gh_key_secret`. `generate helm` writes it to `gateway.crypt4gh.keySecret`. The chart mounts it read-only, turns key generation off, and refuses to render S3 storage without it.
+
 ## Bring your own hardware (Raspberry Pi / ARM64)
 
 **Ferrum Lab Kit** and **Ferrum** run on **ARM64** and **x86_64**. The field board is a **Raspberry Pi 5, 8 GB, 64-bit**, data on **USB SSD or NVMe**. Apple Silicon and ARM cloud are lab paths. Use the **`field-edge`** profile:
