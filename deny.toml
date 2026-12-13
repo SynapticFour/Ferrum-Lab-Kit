@@ -8,7 +8,6 @@ all-features = false
 version = 2
 yanked = "warn"
 ignore = [
-    { id = "RUSTSEC-2026-0459", reason = "sqlx 0.8 pins libsqlite3-sys 0.30; patched line is 0.39. Lab Kit opens its own metadata file, not a caller-supplied database and WAL" },
     { id = "RUSTSEC-2026-0441", reason = "pin-utils archived; aws-smithy-http and hyper have no replacement release" },
     { id = "RUSTSEC-2024-0449", reason = "unsafe-libyaml via serde_yaml 0.9 in lab-kit-deploy; no patched release" },
     # chrono via ferrum-core. The advisory names no patched release.
