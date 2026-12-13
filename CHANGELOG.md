@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-alpha] - 2026-12-13
+
+Tag `v0.3.0-alpha`, cut for suite 2026.12. Pins Ferrum v0.3.25 (crate and images), ga4gh-infra images 0.2.15, Solum v0.1.3, BRA v0.2.14 and HelixTest v0.1.8. Everything below since 0.2.0-alpha is in this cut.
+
 - **Suite 2026.12 pins.** Ferrum crate and image pin is tag **v0.3.25** (`4b0f9cdf`); published images `v0.3.25`, `v0.3.25-edge`, `v0.3.25-edge-infra`. ga4gh-infra Compose images default to **`:0.2.15`** (were `:0.2.3`). Default Solum tag **v0.1.3** (was v0.1.0), BRA companion tag **v0.2.14** (was v0.2.1), HelixTest CI revision v0.1.8 (`90a3c8f`, was v0.1.3). `ferrum-core` 0.3.25 needs no Lab Kit code change.
 - **Security: sqlx 0.9 and libsqlite3-sys 0.39.** Lab Kit's own `sqlx` moves from 0.8 to 0.9 (features `runtime-tokio` + `tls-rustls`, the 0.9 names for `runtime-tokio-rustls`), the version the pinned `ferrum-core` already uses. The duplicate sqlx 0.8 tree leaves `Cargo.lock`, and with it `rsa` 0.9.10 (Dependabot #19; it was only listed through `sqlx-mysql`, never compiled) and the failing Dependabot update job. `libsqlite3-sys` 0.30.1 → 0.39.0 closes RUSTSEC-2026-0459; its `deny.toml` ignore is removed. Also updated within semver: quinn-udp 0.5.16 (RUSTSEC-2026-0538), rustix 1.1.6, event-listener 5.4.2, lru 0.16.4 (unsound), and the yanked chacha20, ecdsa and pin-project-lite.
 
