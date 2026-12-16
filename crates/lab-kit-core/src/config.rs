@@ -455,7 +455,7 @@ pub struct S3NestedConfig {
     #[serde(default)]
     pub region: Option<String>,
     /// Kubernetes Secret holding the Crypt4GH node key pair (`node.sec`, `node.pub`)
-    /// for `generate helm`. Ferrum v0.3.25 encrypts uploads by default and has no
+    /// for `generate helm`. Ferrum v0.4.1 encrypts uploads by default and has no
     /// default key directory for S3 (Ferrum ADR-041); Compose uses a named volume
     /// instead and lets the gateway create the pair on first start.
     #[serde(default)]
@@ -625,7 +625,7 @@ fn default_bra_port() -> u16 {
 }
 
 fn default_bra_tag() -> String {
-    "v0.2.14".into()
+    "v0.2.17".into()
 }
 
 impl Default for BraSection {
