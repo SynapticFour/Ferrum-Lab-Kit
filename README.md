@@ -11,7 +11,7 @@ Ferrum Lab Kit writes Compose, Helm, and systemd around a pinned image. It does 
 ## What it does
 
 - It generates Compose, Helm, and systemd around a SHA-pinned Ferrum image (`ghcr.io/synapticfour/ferrum`). Runtime Beacon, DRS, and WES behaviour is that image. This repository does not implement the GA4GH protocol logic. Registry: TOOL-LAB-KIT-USE-001.
-- The pin in [`config/ci/ferrum-revision.txt`](config/ci/ferrum-revision.txt) is Ferrum tag **v0.4.1** (`dfadea3536f58aabbded2d23b3940e0aced3ec36`). That pin is the file on this commit. Ferrum's default branch can move ahead of it. The pin is not a statement that every later Ferrum commit is v0.4.1.
+- The pin in [`config/ci/ferrum-revision.txt`](config/ci/ferrum-revision.txt) is Ferrum tag **v0.5.0** (`32515ba6d16c9d8b12ce6689f21c836a7c3e95c8`). That pin is the file on this commit. Ferrum's default branch can move ahead of it. The pin is not a statement that every later Ferrum commit is v0.5.0.
 
 ## Limits
 

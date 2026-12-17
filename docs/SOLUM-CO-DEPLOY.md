@@ -42,7 +42,7 @@ port = 8787
 # default_subject = "patient-1"
 # default_purpose = "research"
 timeout_secs = 5
-solum_tag = "v0.1.3"
+solum_tag = "v0.1.4"
 ```
 
 Env overrides: see [`.env.example`](../.env.example) (`SOLUM_*`, `FERRUM_SOLUM_*`).

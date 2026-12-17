@@ -3,7 +3,7 @@
 #
 # Reproducibility: pin SOLUM_REF; do not track Solum main from Lab Kit.
 
-ARG SOLUM_REF=v0.1.3
+ARG SOLUM_REF=v0.1.4
 ARG RUST_VERSION=1.91.1
 
 FROM rust:${RUST_VERSION}-bookworm AS builder

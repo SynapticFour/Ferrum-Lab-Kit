@@ -1585,8 +1585,8 @@ dependencies = [
 
 [[package]]
 name = "ferrum-core"
-version = "0.4.1"
-source = "git+https://github.com/SynapticFour/Ferrum.git?rev=dfadea3536f58aabbded2d23b3940e0aced3ec36#dfadea3536f58aabbded2d23b3940e0aced3ec36"
+version = "0.5.0"
+source = "git+https://github.com/SynapticFour/Ferrum.git?rev=32515ba6d16c9d8b12ce6689f21c836a7c3e95c8#32515ba6d16c9d8b12ce6689f21c836a7c3e95c8"
 dependencies = [
  "anyhow",
  "async-trait",

@@ -299,7 +299,7 @@ fn apply_lab_kit_runtime_env(
             if let Some(region) = &s3.region {
                 insert_env(env, "FERRUM_STORAGE__S3_REGION", region);
             }
-            // Ferrum v0.4.1 encrypts uploads by default and does not start with S3
+            // Ferrum v0.5.0 encrypts uploads by default and does not start with S3
             // storage and no key directory (Ferrum ADR-041). The key pair lives on a
             // named volume; the gateway creates it on first start. Back it up: the
             // objects in S3 cannot be read without it.
@@ -884,7 +884,7 @@ secret_key = "SUPERSECRETSECRET"
         assert!(!merged.contains("SUPERSECRETKEY"));
         assert!(!merged.contains("SUPERSECRETSECRET"));
 
-        // Ferrum v0.4.1 needs a key directory for S3 (ADR-041): named volume + env.
+        // Ferrum v0.5.0 needs a key directory for S3 (ADR-041): named volume + env.
         let doc: Value = serde_yaml::from_str(&merged).unwrap();
         let gw = &doc["services"]["ferrum-gateway"];
         assert_eq!(
