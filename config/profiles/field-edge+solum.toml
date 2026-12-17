@@ -15,7 +15,7 @@ port = 8787
 # default_subject = ""
 # default_purpose = ""
 timeout_secs = 5
-solum_tag = "v0.1.3"
+solum_tag = "v0.1.4"
 
 [services]
 beacon = true

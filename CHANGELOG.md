@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Ferrum v0.5.0 and Solum v0.1.4.** Ferrum crate and image pin is tag **v0.5.0** (`32515ba6`); images `v0.5.0`, `v0.5.0-edge`, `v0.5.0-edge-infra`. v0.5.0 removes the deprecated `/ga4gh/...` aliases of Ferrum-only endpoints (ADR-042, G7); Lab Kit calls only GA4GH specification paths, so nothing changes here. Solum sidecar and companion tag **v0.1.4**.
+
 - **Suite 2026.12 pins, updated 16 December 2026.** Ferrum crate and image pin is tag **v0.4.1** (`dfadea35`); published images `v0.4.1`, `v0.4.1-edge`, `v0.4.1-edge-infra`. ga4gh-infra Compose images default to **`:0.2.16`**. BRA companion tag **v0.2.17**, HelixTest CI revision v0.2.1 (`a40d150`). Solum stays v0.1.3. Lab Kit calls only GA4GH specification paths, so Ferrum's ADR-042 move of the Ferrum-only endpoints to `/api/v1` needs no change here.
 
 ## [0.3.0-alpha] - 2026-12-13
