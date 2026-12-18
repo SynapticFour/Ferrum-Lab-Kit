@@ -587,8 +587,8 @@ fn default_solum_timeout() -> u64 {
 }
 
 fn default_solum_tag() -> String {
-    // Same git tag as Solum-Demo PINNED_VERSIONS.txt Solum-ref (suite 2026.08-draft).
-    "v0.1.4".into()
+    // Same git tag as Solum-Demo PINNED_VERSIONS.txt Solum-ref (suite 2026.12).
+    "v0.1.5".into()
 }
 
 impl Default for SolumSection {
