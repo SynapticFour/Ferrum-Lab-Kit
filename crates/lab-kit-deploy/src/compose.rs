@@ -496,7 +496,11 @@ fn apply_broker_port(merged: &mut Value, broker_port: u16) -> Result<(), DeployE
     else {
         return Ok(());
     };
-    let ports = Value::Sequence(vec![Value::String(format!("{broker_port}:8080"))]);
+    // Same bind as infra.yml: the mock IdP stack listens on 127.0.0.1 unless
+    // GA4GH_INFRA_BIND says otherwise.
+    let ports = Value::Sequence(vec![Value::String(format!(
+        "${{GA4GH_INFRA_BIND:-127.0.0.1}}:{broker_port}:8080"
+    ))]);
     broker.insert(Value::String("ports".into()), ports);
     Ok(())
 }
