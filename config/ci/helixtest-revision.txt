@@ -1,4 +1,4 @@
 # Pinned Git revision of https://github.com/SynapticFour/HelixTest for CI and reproducible runs.
-# Must match Ferrum VERSIONS.lock HELIXTEST_SHA (tag v0.2.1).
+# Must match Ferrum VERSIONS.lock HELIXTEST_SHA (tag v0.2.3).
 # Bump via a dedicated change.
-a40d1506a4d99e7e75c5b551efd2dbff898bfb9f
+1937fb90d3560c22438d2bcfb43c62e26a9fd2f9
