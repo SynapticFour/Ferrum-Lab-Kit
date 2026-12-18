@@ -79,4 +79,4 @@ scopes = ["openid", "profile", "email", "offline_access", "ga4gh_passport_v1"]
 # default_subject = ""
 # default_purpose = ""
 # timeout_secs = 5
-# solum_tag = "v0.1.4"
+# solum_tag = "v0.1.5"

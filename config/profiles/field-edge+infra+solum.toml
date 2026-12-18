@@ -18,7 +18,7 @@ registration_api_key_env = "SERVICE_REGISTRY_REGISTRATION_KEY"
 enabled = true
 port = 8787
 timeout_secs = 5
-solum_tag = "v0.1.4"
+solum_tag = "v0.1.5"
 
 [services]
 beacon = true

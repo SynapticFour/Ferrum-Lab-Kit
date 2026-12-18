@@ -42,10 +42,12 @@ port = 8787
 # default_subject = "patient-1"
 # default_purpose = "research"
 timeout_secs = 5
-solum_tag = "v0.1.4"
+solum_tag = "v0.1.5"
 ```
 
 Env overrides: see [`.env.example`](../.env.example) (`SOLUM_*`, `FERRUM_SOLUM_*`).
+
+**Upgrading from Solum v0.1.4.** v0.1.5 is a security release with breaking changes: encrypted fields from 0.1.4 are refused and must be encrypted again, subject links are permanent, and the audit and consent logs get `.head` files that must be backed up and restored with the logs. See Solum's `CHANGELOG.md` for v0.1.5.
 
 ## Ports
 

@@ -22,7 +22,7 @@ lab-kit init --profile field-edge --non-interactive
 # lab-kit init --profile federated-node --non-interactive
 ```
 
-HelixTest pin for CI: tag **v0.2.2** / SHA **`6075fd790f49`** (Ferrum `VERSIONS.lock` `HELIXTEST_SHA`). Ferrum git pin: **v0.5.1** (`d82e0da6…`) in `config/ci/ferrum-revision.txt`. Image tags are `v0.5.1`, `v0.5.1-edge`, and `v0.5.1-edge-infra`. Lab Kit crate `0.1.0` is the companion train, not a second product version.
+HelixTest pin for CI: tag **v0.2.3** / SHA **`1937fb90d356`** (Ferrum `VERSIONS.lock` `HELIXTEST_SHA`). Ferrum git pin: **v0.5.1** (`d82e0da6…`) in `config/ci/ferrum-revision.txt`. Image tags are `v0.5.1`, `v0.5.1-edge`, and `v0.5.1-edge-infra`. Lab Kit crate `0.1.0` is the companion train, not a second product version.
 
 Subset proof: `beacon-only` + `helixtest --only beacon`, `drs-wes` + `--only drs --only wes`. See [CONFORMANCE.md](CONFORMANCE.md).
 

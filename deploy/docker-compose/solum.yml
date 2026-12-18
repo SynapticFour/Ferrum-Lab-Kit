@@ -13,7 +13,7 @@ services:
       context: ${SOLUM_DOCKER_CONTEXT:-deploy/docker-compose}
       dockerfile: Dockerfile.solum-sidecar
       args:
-        SOLUM_REF: ${SOLUM_REF:-v0.1.4}
+        SOLUM_REF: ${SOLUM_REF:-v0.1.5}
         RUST_VERSION: ${SOLUM_RUST_VERSION:-1.100}
     image: ${SOLUM_IMAGE:-synapticfour/solum-sidecar:lab-kit}
     networks: [lab]
