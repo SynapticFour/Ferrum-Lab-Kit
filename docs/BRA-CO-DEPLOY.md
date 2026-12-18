@@ -15,7 +15,7 @@ This is **not** a fifth product and **not** a Ferrum+BRA combo SKU. BRA remains 
 |------|-----|
 | Genomic GA4GH only | Lab Kit without BRA |
 | Ferrum archive + researcher UI | `--with-bra` or profile `bra-companion` |
-| BRA without Ferrum | Run BRA standalone (it has its own DRS/WES). Do not use this profile. |
+| BRA without an institute Ferrum | Run BRA standalone: its own compose starts Ferrum's `compute` image as its DRS and WES. Do not use this profile. |
 | Consent sidecar | [SOLUM-CO-DEPLOY.md](SOLUM-CO-DEPLOY.md) — separate companion |
 
 **One institute, one DRS.** With these URLs set, BRA is a GA4GH **client**. Do not treat BRA’s local DRS as a second institutional archive.
@@ -33,7 +33,7 @@ docker compose -f docker-compose.yml up -d
 lab-kit generate compose --config lab-kit.toml --with-bra -o docker-compose.yml
 ```
 
-Pin BRA **v0.2.18** (product tag). From v0.2.18 BRA's own compose starts Ferrum's `drs` image as its DRS; with Lab Kit, `deploy/docker-compose/bra.yml` points `FERRUM_DRS_URL` at the Lab Kit gateway instead, so BRA uses that Ferrum. Build the image from that tag, or point `BRA_IMAGE` at whatever you already run.
+Pin BRA **v0.2.19** (product tag). From v0.2.19 BRA has no DRS or WES of its own: its compose starts Ferrum's `compute` image for both. With Lab Kit, `deploy/docker-compose/bra.yml` points `FERRUM_DRS_URL` and `FERRUM_WES_URL` at the Lab Kit gateway instead, so BRA uses that Ferrum. BLAST and PhenoFlow then run on the Lab Kit gateway's WES: BLAST needs BLAST+ and `blast.nf` there, which only BRA's `bioresearch-assistant-compute` image ships; with the stock Ferrum image, BLAST answers with Ferrum's allowlist error. Build the BRA image from that tag, or point `BRA_IMAGE` at whatever you already run.
 
 HTTP: published GA4GH DRS/WES OpenAPI. Ferrum [utoipa dump](https://github.com/SynapticFour/Ferrum/blob/main/docs/openapi/ferrum.openapi.json) only for Ferrum-only paths.
 
@@ -43,7 +43,7 @@ HTTP: published GA4GH DRS/WES OpenAPI. Ferrum [utoipa dump](https://github.com/S
 [bra]
 enabled = true
 port = 5173
-bra_tag = "v0.2.18"
+bra_tag = "v0.2.19"
 ```
 
 Env: see [`.env.example`](../.env.example) (`BRA_IMAGE`, `BRA_PORT`, `BRA_OIDC_*`, `FERRUM_BEARER_TOKEN`).
