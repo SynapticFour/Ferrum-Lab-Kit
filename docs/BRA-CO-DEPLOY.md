@@ -33,7 +33,7 @@ docker compose -f docker-compose.yml up -d
 lab-kit generate compose --config lab-kit.toml --with-bra -o docker-compose.yml
 ```
 
-Pin BRA **v0.2.17** (product tag). Build the image from that tag, or point `BRA_IMAGE` at whatever you already run.
+Pin BRA **v0.2.18** (product tag). From v0.2.18 BRA's own compose starts Ferrum's `drs` image as its DRS; with Lab Kit, `deploy/docker-compose/bra.yml` points `FERRUM_DRS_URL` at the Lab Kit gateway instead, so BRA uses that Ferrum. Build the image from that tag, or point `BRA_IMAGE` at whatever you already run.
 
 HTTP: published GA4GH DRS/WES OpenAPI. Ferrum [utoipa dump](https://github.com/SynapticFour/Ferrum/blob/main/docs/openapi/ferrum.openapi.json) only for Ferrum-only paths.
 
@@ -43,7 +43,7 @@ HTTP: published GA4GH DRS/WES OpenAPI. Ferrum [utoipa dump](https://github.com/S
 [bra]
 enabled = true
 port = 5173
-bra_tag = "v0.2.17"
+bra_tag = "v0.2.18"
 ```
 
 Env: see [`.env.example`](../.env.example) (`BRA_IMAGE`, `BRA_PORT`, `BRA_OIDC_*`, `FERRUM_BEARER_TOKEN`).

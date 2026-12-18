@@ -625,7 +625,7 @@ fn default_bra_port() -> u16 {
 }
 
 fn default_bra_tag() -> String {
-    "v0.2.17".into()
+    "v0.2.18".into()
 }
 
 impl Default for BraSection {
