@@ -14,7 +14,7 @@ It writes Compose, Helm, and systemd around a pinned Ferrum image. It does not i
 
 ## Pin
 
-[`config/ci/ferrum-revision.txt`](../config/ci/ferrum-revision.txt) pins Ferrum tag **v0.5.1** at `d82e0da6a1945689c5d53dabfe53a49d1f2e42b1`. That pin is the file on this commit. Ferrum's default branch can move ahead of it.
+[`config/ci/ferrum-revision.txt`](../config/ci/ferrum-revision.txt) pins Ferrum tag **v0.5.2** at `beae0fc39f2a44e3e3b01213256d5d1a3f6c1b47`. That pin is the file on this commit. Ferrum's default branch can move ahead of it.
 
 ## Licence
 
