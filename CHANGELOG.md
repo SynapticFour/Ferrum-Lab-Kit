@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Ferrum v0.5.4.** Ferrum crate and image pin is tag **v0.5.4** (`7b3ff918`); images `v0.5.4`, `v0.5.4-edge`, `v0.5.4-edge-infra`. v0.5.4 completes ADR-043 phase 3 (slim `ferrum-core` with hooks, migrations per crate). `ferrum-core` keeps `FerrumError`, `SsrfPolicy` and the auth types Lab Kit uses; no route or behaviour change.
+
 - **Ferrum v0.5.1 and HelixTest v0.2.2.** Ferrum crate and image pin is tag **v0.5.1** (`d82e0da6`); images `v0.5.1`, `v0.5.1-edge`, `v0.5.1-edge-infra`. v0.5.1 fixes Ferrum's built-in RS256/ES256 Passport check, which since v0.3.26 refused every signed-in request on a gateway with its own `issuer`/JWKS (Lab Kit with Keycloak and built-in auth). The DRS object list now honours access rules, and `PUT`/`DELETE` need read access.
 
 - **Ferrum v0.5.0 and Solum v0.1.4.** Ferrum crate and image pin is tag **v0.5.0** (`32515ba6`); images `v0.5.0`, `v0.5.0-edge`, `v0.5.0-edge-infra`. v0.5.0 removes the deprecated `/ga4gh/...` aliases of Ferrum-only endpoints (ADR-042, G7); Lab Kit calls only GA4GH specification paths, so nothing changes here. Solum sidecar and companion tag **v0.1.4**.
