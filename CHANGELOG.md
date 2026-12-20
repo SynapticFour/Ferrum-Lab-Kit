@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`lab-kit status` exits non-zero when a check fails**, so it works as a post-start check in scripts. Checked against a TRS-only gateway (ADR-044): `trs` and `trs api` yes on Postgres; on SQLite `trs api` answers 503 and the command fails.
+
+- **Ferrum v0.5.5.** Ferrum crate and image pin is tag **v0.5.5** (`5f510ae6`); images `v0.5.5`, `-edge`, `-edge-infra`, `-drs`, `-compute`. `config/ci/ferrum-image-standards.txt` names `v0.5.5`, so `--services` with a single API now picks its own image (`-trs`, `-beacon`, `-htsget`, `-wes`, `-tes`; Ferrum ADR-044). v0.5.5 adds pathogen sample metadata (F1) and a shared migration; a database it migrated cannot be opened by v0.5.4.
+
 - **Only the APIs you need (Ferrum ADR-044).** `lab-kit generate compose --services trs` (or `drs,htsget`, ...) deploys exactly those GA4GH APIs. Lab Kit picks the smallest published Ferrum image for them: the new variants `drs` and `compute` now, and one image per standard (`trs`, `beacon`, `htsget`, `wes`, `tes`) as soon as `config/ci/ferrum-image-standards.txt` names a Ferrum release that has them (v0.5.5). Selections that used to get the full image now get a smaller one: DRS alone → `-drs`, DRS with WES/TES/TRS → `-compute`. `lab-kit build image --variant` accepts every variant.
 - **Postgres for WES, TES and TRS.** These APIs keep their state in Postgres only and answered 503 in a generated Compose on SQLite. When one of them is selected, Compose now gets a `ferrum-db` service (Postgres 16, named volume) and the gateway's `FERRUM_DATABASE__URL` points at it; set `FERRUM_DB_PASSWORD` in `.env`.
 - **`lab-kit status` checks every selected API.** Besides the gateway's `/health` it now asks each deployed API for its service-info (`/ga4gh/<api>/.../service-info`, Beacon `/info`), so an API that started but cannot work shows as `no`.

@@ -505,6 +505,11 @@ async fn main() -> anyhow::Result<()> {
                     println!("           {err}");
                 }
             }
+            // A post-start check: scripts and CI read the exit code.
+            let down = health.iter().filter(|h| !h.ok).count();
+            if down > 0 {
+                anyhow::bail!("{down} of {} checks failed", health.len());
+            }
         }
         Command::Conformance { action } => match action {
             ConformanceAction::Run { config } => {

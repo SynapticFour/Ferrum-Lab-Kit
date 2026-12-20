@@ -1,3 +1,3 @@
 # Default Ferrum monolith image for generated Compose/Helm (full variant).
-# Published tag for git 7b3ff918 (v0.5.4). Override with FERRUM_IMAGE.
-ghcr.io/synapticfour/ferrum:v0.5.4
+# Published tag for git 5f510ae6 (v0.5.5). Override with FERRUM_IMAGE.
+ghcr.io/synapticfour/ferrum:v0.5.5
