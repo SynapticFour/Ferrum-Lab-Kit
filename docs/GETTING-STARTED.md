@@ -44,3 +44,27 @@ Field board: Raspberry Pi 5, 8 GB, 64-bit, USB SSD or NVMe. `make pi-kit` then o
 Optional BRA workbench (bring `BRA_IMAGE`; not a combo SKU): `lab-kit init --profile bra-companion --non-interactive` then `lab-kit generate compose --with-bra`. See [BRA-CO-DEPLOY.md](BRA-CO-DEPLOY.md).
 
 Profiles set `FERRUM_SERVICES__ENABLE_*` on a named Ferrum image variant (`-edge`, `-edge-infra`, or full). Details: [FERRUM-INTEGRATION.md](FERRUM-INTEGRATION.md).
+
+## Only the APIs you need
+
+`--services` picks the GA4GH APIs, whatever `[services]` in `lab-kit.toml` says (settings of the listed sections are kept):
+
+```bash
+lab-kit generate compose --config lab-kit.toml --services trs -o docker-compose.yml
+lab-kit generate compose --config lab-kit.toml --services drs,htsget -o docker-compose.yml
+```
+
+Lab Kit takes the smallest published Ferrum image that serves them (Ferrum ADR-044, `docs/BUILDING-BLOCKS.md` in Ferrum):
+
+| APIs | Image |
+|------|-------|
+| one of TRS, WES, TES, Beacon, htsget | its own image `-trs`, `-wes`, `-tes`, `-beacon`, `-htsget` (from Ferrum v0.5.5; before that the bundle below) |
+| DRS | `-drs` |
+| DRS and htsget | `-htsget` (from v0.5.5), else `-edge` |
+| within DRS, Beacon, htsget | `-edge` (`-edge-infra` with ga4gh-infra) |
+| within DRS, WES, TES, TRS | `-compute` |
+| anything else, or ga4gh-infra with WES/TES/TRS | full image |
+
+WES, TES and TRS keep their state in Postgres only (on SQLite they answer 503). When one of them is selected, the generated Compose adds a `ferrum-db` service (Postgres 16, volume `ferrum-db`) and points the gateway at it; set `FERRUM_DB_PASSWORD` in `.env`. The generator logs the image it chose. `FERRUM_IMAGE` in `.env` still overrides it.
+
+After `docker compose up -d`, `lab-kit status --config lab-kit.toml` checks the gateway's `/health` and the service-info of every selected API, so an API that started but cannot work (for example WES without its database) shows as `no`.

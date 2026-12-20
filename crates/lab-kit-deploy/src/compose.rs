@@ -227,10 +227,12 @@ fn apply_gateway_image(
     cfg: &LabKitConfig,
     with_ga4gh_infra: bool,
 ) -> Result<(), DeployError> {
-    let mut variant = crate::FerrumImageVariant::from_config(cfg);
-    if with_ga4gh_infra && variant == crate::FerrumImageVariant::Edge {
-        variant = crate::FerrumImageVariant::EdgeInfra;
-    }
+    let apis = crate::deployed_standards(cfg);
+    let variant = crate::FerrumImageVariant::select(
+        &apis,
+        with_ga4gh_infra || is_co_deploy(cfg),
+        crate::standard_images_published(),
+    );
     let pin = crate::default_ferrum_image_for(variant);
     let services = merged
         .as_mapping_mut()
@@ -245,6 +247,48 @@ fn apply_gateway_image(
     gateway.insert(
         Value::String("image".into()),
         Value::String(format!("${{FERRUM_IMAGE:-{pin}}}")),
+    );
+    if variant.serves_postgres_only_apis(&apis) {
+        add_postgres(merged)?;
+    }
+    Ok(())
+}
+
+/// Postgres for WES, TES and TRS, which keep their state there only (on SQLite they
+/// answer 503). Named volume `ferrum-db`; the password comes from `.env`.
+fn add_postgres(merged: &mut Value) -> Result<(), DeployError> {
+    let db: Value = serde_yaml::from_str(
+        r#"
+services:
+  ferrum-db:
+    image: ${FERRUM_DB_IMAGE:-docker.io/library/postgres:16.10-alpine}
+    networks: [lab]
+    environment:
+      POSTGRES_USER: ferrum
+      POSTGRES_DB: ferrum
+      POSTGRES_PASSWORD: ${FERRUM_DB_PASSWORD:?set FERRUM_DB_PASSWORD in .env (WES, TES and TRS need Postgres)}
+    volumes:
+      - ferrum-db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ferrum -d ferrum"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  ferrum-gateway:
+    depends_on:
+      ferrum-db:
+        condition: service_healthy
+volumes:
+  ferrum-db: {}
+"#,
+    )?;
+    merge_yaml(merged, db);
+    let env = gateway_env_map(merged)?;
+    insert_env(
+        env,
+        "FERRUM_DATABASE__URL",
+        "postgres://ferrum:${FERRUM_DB_PASSWORD}@ferrum-db:5432/ferrum",
     );
     Ok(())
 }
@@ -332,7 +376,12 @@ fn apply_lab_kit_runtime_env(
             insert_env(env, "FERRUM_STORAGE__BACKEND", "local");
             insert_env(env, "FERRUM_STORAGE__BASE_PATH", &backend.objects_path);
         }
-        if backend.database == "sqlite" {
+        // Not over the Postgres that WES, TES and TRS need (`add_postgres`).
+        let has_postgres = env
+            .get(Value::String("FERRUM_DATABASE__URL".into()))
+            .and_then(Value::as_str)
+            .is_some_and(|u| u.starts_with("postgres"));
+        if backend.database == "sqlite" && !has_postgres {
             insert_env(
                 env,
                 "FERRUM_DATABASE__URL",
@@ -906,5 +955,62 @@ secret_key = "SUPERSECRETSECRET"
             "{mounts:?}"
         );
         assert!(doc["volumes"]["ferrum-crypt4gh-keys"].is_mapping());
+    }
+
+    fn compose_for(toml: &str) -> String {
+        let cfg = parse_config(toml).unwrap();
+        render_compose_yaml(&cfg, &fragments(), &ComposeOptions::default()).unwrap()
+    }
+
+    const OIDC: &str = r#"
+schema_version = 1
+[lab]
+name = "t"
+environment = "demo"
+[auth]
+provider = "ls-login"
+[auth.ls-login]
+client_id = "c"
+client_secret = "s"
+issuer = "https://login.example.org/"
+"#;
+
+    #[test]
+    fn trs_only_gets_postgres_and_no_sqlite_url() {
+        let merged = compose_for(&format!("{OIDC}\n[services.trs]\n"));
+        assert!(merged.contains("ferrum-db:"), "{merged}");
+        assert!(merged.contains("postgres://ferrum:${FERRUM_DB_PASSWORD}@ferrum-db:5432/ferrum"));
+        assert!(merged.contains("condition: service_healthy"));
+        assert!(!merged.contains("sqlite:"), "{merged}");
+        assert!(
+            merged.contains("FERRUM_SERVICES__ENABLE_TRS: 'true'")
+                || merged.contains("FERRUM_SERVICES__ENABLE_TRS: \"true\"")
+        );
+        let img = crate::default_ferrum_image_for(crate::FerrumImageVariant::select(
+            &[ServiceId::Trs].into_iter().collect(),
+            false,
+            crate::standard_images_published(),
+        ));
+        assert!(merged.contains(&img), "{merged}");
+    }
+
+    #[test]
+    fn drs_only_uses_drs_image_without_postgres() {
+        let merged = compose_for(&format!("{OIDC}\n[services.drs]\n"));
+        assert!(
+            merged.contains(crate::default_ferrum_image_drs()),
+            "{merged}"
+        );
+        assert!(!merged.contains("ferrum-db:"));
+    }
+
+    #[test]
+    fn drs_wes_uses_compute_with_postgres() {
+        let merged = compose_for(&format!("{OIDC}\n[services.drs]\n[services.wes]\n"));
+        assert!(
+            merged.contains(crate::default_ferrum_image_compute()),
+            "{merged}"
+        );
+        assert!(merged.contains("ferrum-db:"));
     }
 }

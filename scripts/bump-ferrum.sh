@@ -2,7 +2,8 @@
 # Bump the Ferrum git pin (ferrum-core) to latest main or a given full SHA.
 # Updates: crates/lab-kit-ferrum/Cargo.toml, config/ci/ferrum-revision.txt,
 #          config/ci/ferrum-image.txt, ferrum-image-edge.txt,
-#          ferrum-image-edge-infra.txt, ferrum-image-arm64.txt
+#          ferrum-image-edge-infra.txt, ferrum-image-arm64.txt,
+#          ferrum-image-drs.txt, ferrum-image-compute.txt, ferrum-image-standards.txt
 #
 # Usage:
 #   ./scripts/bump-ferrum.sh              # use origin/main tip
@@ -119,6 +120,18 @@ write_image_pin "$ROOT/config/ci/ferrum-image-edge-infra.txt" \
   "# Ferrum edge + ga4gh-infra hooks (clearinghouse / discovery). Override with FERRUM_IMAGE.
 # Bumped with ./scripts/bump-ferrum.sh." \
   "ghcr.io/synapticfour/ferrum:$FERRUM_REV-edge-infra"
+write_image_pin "$ROOT/config/ci/ferrum-image-drs.txt" \
+  "# Ferrum DRS-only image (profile-drs). Bumped with ./scripts/bump-ferrum.sh. Override with FERRUM_IMAGE." \
+  "ghcr.io/synapticfour/ferrum:$FERRUM_REV-drs"
+write_image_pin "$ROOT/config/ci/ferrum-image-compute.txt" \
+  "# Ferrum compute image: DRS + WES + TES + TRS with Nextflow (profile-compute).
+# Bumped with ./scripts/bump-ferrum.sh. Override with FERRUM_IMAGE." \
+  "ghcr.io/synapticfour/ferrum:$FERRUM_REV-compute"
+# Single-standard images (Ferrum ADR-044) are published from v0.5.5 on.
+write_image_pin "$ROOT/config/ci/ferrum-image-standards.txt" \
+  "# Base tag of Ferrum's single-standard images (ADR-044): Lab Kit appends -trs, -beacon,
+# -htsget, -wes or -tes. Bumped with ./scripts/bump-ferrum.sh." \
+  "ghcr.io/synapticfour/ferrum:$FERRUM_REV"
 write_image_pin "$ROOT/config/ci/ferrum-image-arm64.txt" \
   "# ARM64 Ferrum image for Pi kits (edge variant; same tag when GHCR is multi-arch).
 # Override with FERRUM_IMAGE. Prefer lab-kit build image --platform linux/arm64 when the tag is amd64-only." \

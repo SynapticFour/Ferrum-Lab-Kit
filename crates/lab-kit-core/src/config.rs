@@ -363,6 +363,67 @@ pub struct ServicesSection {
 }
 
 impl ServicesSection {
+    /// Keep exactly the GA4GH APIs in `list` (comma-separated: drs, htsget, wes, tes,
+    /// beacon, trs): sections already in the config keep their settings, missing ones
+    /// get defaults (Beacon dataset `default`, access `registered`), the rest are
+    /// dropped. Used by `lab-kit generate compose --services`.
+    pub fn restrict_to(&mut self, list: &str) -> Result<(), String> {
+        let mut wanted = std::collections::BTreeSet::new();
+        for raw in list.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            match raw.to_ascii_lowercase().as_str() {
+                id @ ("drs" | "htsget" | "wes" | "tes" | "beacon" | "trs") => {
+                    wanted.insert(id.to_string());
+                }
+                other => {
+                    return Err(format!(
+                        "unknown service {other:?} (expected drs, htsget, wes, tes, beacon, trs)"
+                    ))
+                }
+            }
+        }
+        if wanted.is_empty() {
+            return Err(
+                "--services needs at least one of drs, htsget, wes, tes, beacon, trs".into(),
+            );
+        }
+        let keep = |id: &str| wanted.contains(id);
+        self.drs = if keep("drs") {
+            Some(self.drs.take().unwrap_or_default())
+        } else {
+            None
+        };
+        self.htsget = if keep("htsget") {
+            Some(self.htsget.take().unwrap_or_default())
+        } else {
+            None
+        };
+        self.wes = if keep("wes") {
+            Some(self.wes.take().unwrap_or_default())
+        } else {
+            None
+        };
+        self.tes = if keep("tes") {
+            Some(self.tes.take().unwrap_or_default())
+        } else {
+            None
+        };
+        self.trs = if keep("trs") {
+            Some(self.trs.take().unwrap_or_default())
+        } else {
+            None
+        };
+        self.beacon = if keep("beacon") {
+            Some(self.beacon.take().unwrap_or(BeaconServiceConfig {
+                external_url: None,
+                dataset_id: "default".into(),
+                access_level: BeaconAccessLevel::Registered,
+            }))
+        } else {
+            None
+        };
+        Ok(())
+    }
+
     pub fn any_configured(&self) -> bool {
         self.drs.is_some()
             || self.htsget.is_some()
@@ -642,6 +703,32 @@ impl Default for BraSection {
 mod tests {
     use super::*;
     use crate::parse_config;
+
+    #[test]
+    fn restrict_to_keeps_listed_apis_with_their_settings() {
+        let mut s = ServicesSection {
+            beacon: Some(BeaconServiceConfig {
+                external_url: None,
+                dataset_id: "cohort-1".into(),
+                access_level: BeaconAccessLevel::Public,
+            }),
+            wes: Some(WesServiceConfig::default()),
+            ..Default::default()
+        };
+        s.restrict_to("beacon, trs").unwrap();
+        assert_eq!(s.beacon.as_ref().unwrap().dataset_id, "cohort-1");
+        assert!(s.trs.is_some());
+        assert!(s.wes.is_none() && s.drs.is_none() && s.htsget.is_none() && s.tes.is_none());
+
+        let mut fresh = ServicesSection::default();
+        fresh.restrict_to("BEACON").unwrap();
+        assert_eq!(fresh.beacon.unwrap().dataset_id, "default");
+
+        assert!(ServicesSection::default()
+            .restrict_to("drs,passports")
+            .is_err());
+        assert!(ServicesSection::default().restrict_to(" , ").is_err());
+    }
 
     #[test]
     fn minimal_beacon_ls_login() {

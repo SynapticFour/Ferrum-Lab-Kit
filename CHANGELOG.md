@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Only the APIs you need (Ferrum ADR-044).** `lab-kit generate compose --services trs` (or `drs,htsget`, ...) deploys exactly those GA4GH APIs. Lab Kit picks the smallest published Ferrum image for them: the new variants `drs` and `compute` now, and one image per standard (`trs`, `beacon`, `htsget`, `wes`, `tes`) as soon as `config/ci/ferrum-image-standards.txt` names a Ferrum release that has them (v0.5.5). Selections that used to get the full image now get a smaller one: DRS alone → `-drs`, DRS with WES/TES/TRS → `-compute`. `lab-kit build image --variant` accepts every variant.
+- **Postgres for WES, TES and TRS.** These APIs keep their state in Postgres only and answered 503 in a generated Compose on SQLite. When one of them is selected, Compose now gets a `ferrum-db` service (Postgres 16, named volume) and the gateway's `FERRUM_DATABASE__URL` points at it; set `FERRUM_DB_PASSWORD` in `.env`.
+- **`lab-kit status` checks every selected API.** Besides the gateway's `/health` it now asks each deployed API for its service-info (`/ga4gh/<api>/.../service-info`, Beacon `/info`), so an API that started but cannot work shows as `no`.
+
 - **Ferrum v0.5.4.** Ferrum crate and image pin is tag **v0.5.4** (`7b3ff918`); images `v0.5.4`, `v0.5.4-edge`, `v0.5.4-edge-infra`. v0.5.4 completes ADR-043 phase 3 (slim `ferrum-core` with hooks, migrations per crate). `ferrum-core` keeps `FerrumError`, `SsrfPolicy` and the auth types Lab Kit uses; no route or behaviour change.
 
 - **Ferrum v0.5.1 and HelixTest v0.2.2.** Ferrum crate and image pin is tag **v0.5.1** (`d82e0da6`); images `v0.5.1`, `v0.5.1-edge`, `v0.5.1-edge-infra`. v0.5.1 fixes Ferrum's built-in RS256/ES256 Passport check, which since v0.3.26 refused every signed-in request on a gateway with its own `issuer`/JWKS (Lab Kit with Keycloak and built-in auth). The DRS object list now honours access rules, and `PUT`/`DELETE` need read access.

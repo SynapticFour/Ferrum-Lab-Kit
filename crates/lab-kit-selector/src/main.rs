@@ -229,6 +229,11 @@ enum GenerateTarget {
         /// Emit unpublished per-service image fragments instead of the monolith gateway.
         #[arg(long)]
         legacy_per_service: bool,
+        /// Deploy exactly these GA4GH APIs (comma-separated: drs, htsget, wes, tes, beacon,
+        /// trs), overriding `[services]` in the config. Lab Kit picks the smallest Ferrum
+        /// image for them and adds Postgres when WES, TES or TRS is among them.
+        #[arg(long)]
+        services: Option<String>,
         /// Write merged compose to stdout instead of a file.
         #[arg(long, default_value_t = false)]
         stdout: bool,
@@ -367,10 +372,26 @@ async fn main() -> anyhow::Result<()> {
                 with_solum,
                 with_bra,
                 legacy_per_service,
+                services,
                 stdout,
             } => {
-                let cfg =
+                let mut cfg =
                     load_config(&config).with_context(|| format!("load {}", config.display()))?;
+                if let Some(list) = services.as_deref() {
+                    cfg.services
+                        .restrict_to(list)
+                        .map_err(|e| anyhow::anyhow!("--services: {e}"))?;
+                }
+                let variant = FerrumImageVariant::select(
+                    &lab_kit_deploy::deployed_standards(&cfg),
+                    with_ga4gh_infra || lab_kit_core::is_co_deploy(&cfg),
+                    lab_kit_deploy::standard_images_published(),
+                );
+                tracing::info!(
+                    variant = variant.as_str(),
+                    image = %lab_kit_deploy::default_ferrum_image_for(variant),
+                    "Ferrum image for the selected APIs"
+                );
                 let options = ComposeOptions {
                     with_ga4gh_infra,
                     with_solum,
@@ -728,16 +749,24 @@ fn resolve_build_variant(
             .unwrap_or_else(|| PathBuf::from("lab-kit.toml"));
         if !path.is_file() {
             anyhow::bail!(
-                "--variant auto needs {} (or pass --variant edge|edge-infra|full)",
-                path.display()
+                "--variant auto needs {} (or pass --variant {})",
+                path.display(),
+                variant_names()
             );
         }
         let cfg = load_config(&path).with_context(|| format!("load {}", path.display()))?;
         return Ok(FerrumImageVariant::from_config(&cfg));
     }
-    FerrumImageVariant::parse(v).ok_or_else(|| {
-        anyhow::anyhow!("unknown --variant {v} (expected auto|full|edge|edge-infra)")
-    })
+    FerrumImageVariant::parse(v)
+        .ok_or_else(|| anyhow::anyhow!("unknown --variant {v} (expected auto|{})", variant_names()))
+}
+
+fn variant_names() -> String {
+    FerrumImageVariant::ALL
+        .iter()
+        .map(|v| v.as_str())
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 async fn run_ingest(cmd: IngestCmd) -> anyhow::Result<()> {

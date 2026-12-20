@@ -9,7 +9,7 @@ use url::Url;
 use crate::config::{BeaconServiceConfig, LabKitConfig, SlurmNestedConfig};
 
 /// Identifiers for GA4GH-style services wired by Lab Kit / Ferrum.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ServiceId {
     Drs,

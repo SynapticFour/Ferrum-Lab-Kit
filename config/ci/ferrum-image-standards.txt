@@ -1,0 +1,4 @@
+# Base tag of Ferrum's single-standard images (ADR-044): Lab Kit appends -trs, -beacon,
+# -htsget, -wes or -tes. They exist from Ferrum v0.5.5. While this file has no image
+# line, Lab Kit uses the smallest bundle that serves the API instead (edge or compute).
+# Bumped with ./scripts/bump-ferrum.sh.
