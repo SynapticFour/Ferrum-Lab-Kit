@@ -30,8 +30,7 @@ pub fn generate_helm_values(cfg: &LabKitConfig, output_path: &Path) -> Result<()
         },
         gateway: GatewayVals {
             enabled: enable.any(),
-            image: crate::default_ferrum_image_for(crate::FerrumImageVariant::from_config(cfg))
-                .into(),
+            image: crate::default_ferrum_image_for(crate::FerrumImageVariant::from_config(cfg)),
             port: 8080,
             enable,
             adapters: adapter_runtime(cfg),

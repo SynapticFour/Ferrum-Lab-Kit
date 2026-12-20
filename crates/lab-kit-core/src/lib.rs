@@ -22,7 +22,7 @@ pub use config::{
     LS_LOGIN_CLIENT_SECRET_ENV,
 };
 pub use error::CoreError;
-pub use health::{HealthAggregator, ServiceHealth};
+pub use health::{service_info_path, HealthAggregator, ServiceHealth};
 pub use profile::{
     bundled_profile_toml, is_archive_submitter, is_bra_enabled, is_co_deploy, is_federated_node,
     is_field_edge, is_solum_enabled, is_tls_enabled, load_named_config, load_profile_template,

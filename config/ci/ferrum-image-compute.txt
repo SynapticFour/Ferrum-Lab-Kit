@@ -1,0 +1,3 @@
+# Ferrum compute image: DRS + WES + TES + TRS with Nextflow (profile-compute).
+# Bumped with ./scripts/bump-ferrum.sh. Override with FERRUM_IMAGE.
+ghcr.io/synapticfour/ferrum:v0.5.4-compute

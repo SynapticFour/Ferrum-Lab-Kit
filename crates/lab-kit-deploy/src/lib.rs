@@ -20,9 +20,10 @@ pub use compose::{
 pub use error::DeployError;
 pub use helm::generate_helm_values;
 pub use images::{
-    default_ferrum_image, default_ferrum_image_arm64, default_ferrum_image_edge,
-    default_ferrum_image_edge_infra, default_ferrum_image_for, pinned_ferrum_revision,
-    FerrumImageVariant,
+    default_ferrum_image, default_ferrum_image_arm64, default_ferrum_image_compute,
+    default_ferrum_image_drs, default_ferrum_image_edge, default_ferrum_image_edge_infra,
+    default_ferrum_image_for, deployed_standards, pinned_ferrum_revision,
+    standard_images_published, FerrumImageVariant,
 };
 pub use infra_secrets::generate_infra_secrets;
 pub use pi_bundle::{generate_raspberry_pi_bundle, RaspberryPiBundleOptions};
