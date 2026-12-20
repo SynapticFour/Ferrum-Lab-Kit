@@ -262,7 +262,7 @@ fn first_pin(raw: &str) -> String {
     raw.lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#'))
-        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.5.4")
+        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.5.5")
         .to_string()
 }
 
@@ -309,12 +309,13 @@ mod tests {
     }
 
     #[test]
-    fn beacon_only_selects_edge_variant() {
+    fn beacon_only_selects_beacon_variant() {
         let cfg = parse_config(include_str!("../../../config/profiles/beacon-only.toml")).unwrap();
         assert_eq!(
             FerrumImageVariant::from_config(&cfg),
-            FerrumImageVariant::Edge
+            FerrumImageVariant::Beacon
         );
+        assert!(default_ferrum_image_for(FerrumImageVariant::Beacon).ends_with(":v0.5.5-beacon"));
     }
 
     fn set(ids: &[ServiceId]) -> BTreeSet<ServiceId> {

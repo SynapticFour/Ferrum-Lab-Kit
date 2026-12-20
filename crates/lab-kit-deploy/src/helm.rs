@@ -250,8 +250,8 @@ dataset_id = "ds1"
         assert!(yaml.contains("gateway:"));
         assert!(yaml.contains("ghcr.io/synapticfour/ferrum"));
         assert!(
-            yaml.contains("-edge"),
-            "beacon-only helm values should pin the edge image"
+            yaml.contains("-beacon"),
+            "beacon-only helm values should pin the beacon image"
         );
         assert!(yaml.contains("beacon: true"));
         assert!(yaml.contains("drs: false"));

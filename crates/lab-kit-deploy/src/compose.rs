@@ -774,11 +774,12 @@ mod tests {
         generate_compose_file(&cfg, &fragments(), &out, &ComposeOptions::default()).unwrap();
         let merged = std::fs::read_to_string(&out).unwrap();
         assert!(merged.contains("ferrum-gateway:"));
+        // Beacon alone: its own image since Ferrum v0.5.5 (ADR-044), no DRS in it.
         assert!(
-            merged.contains("-edge"),
-            "beacon-only should pin the edge image"
+            merged.contains("-beacon"),
+            "beacon-only should pin the single-standard beacon image"
         );
-        assert!(!merged.contains("-edge-infra"));
+        assert!(!merged.contains("-edge"));
         assert!(merged.contains("ghcr.io/synapticfour/ferrum"));
         assert!(
             merged.contains("FERRUM_SERVICES__ENABLE_BEACON"),
