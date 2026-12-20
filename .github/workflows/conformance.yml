@@ -49,6 +49,28 @@ jobs:
           grep -q "gateway.crypt4gh.keySecret" /tmp/bad.err
           echo OK
 
+      - name: Render Postgres for WES, TES and TRS
+        run: |
+          set -euo pipefail
+          if helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.wes=true > /tmp/nodb.yaml 2>/tmp/nodb.err; then
+            echo "WES without a database must not render" >&2; exit 1
+          fi
+          grep -q "database.postgres.enabled" /tmp/nodb.err
+          helm lint deploy/helm --set gateway.enabled=true --set gateway.enable.trs=true --set database.postgres.enabled=true
+          helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.wes=true \
+            --set gateway.enable.tes=true --set gateway.enable.trs=true --set database.postgres.enabled=true > /tmp/db.yaml
+          grep -q "kind: StatefulSet" /tmp/db.yaml
+          grep -q 'value: "postgres://ferrum:$(FERRUM_DB_PASSWORD)@ferrum-lab-kit-db:5432/ferrum"' /tmp/db.yaml
+          grep -q "name: wait-for-db" /tmp/db.yaml
+          grep -q "helm.sh/resource-policy: keep" /tmp/db.yaml
+          helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.wes=true \
+            --set database.urlSecret=ext-db > /tmp/ext.yaml
+          ! grep -q "kind: StatefulSet" /tmp/ext.yaml
+          grep -A3 "FERRUM_DATABASE__URL" /tmp/ext.yaml | grep -q "name: ext-db"
+          helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.beacon=true > /tmp/beacon.yaml
+          ! grep -q "FERRUM_DATABASE__URL" /tmp/beacon.yaml
+          echo OK
+
   compose-profile:
     runs-on: ubuntu-latest
     steps:

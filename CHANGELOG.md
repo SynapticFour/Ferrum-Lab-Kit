@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Helm: Postgres for WES, TES and TRS.** Chart 0.3.0. `generate helm` turns `database.postgres` on when the gateway serves WES, TES or TRS (same rule as Compose's `ferrum-db`); the chart then runs a Postgres StatefulSet with a persistent volume and a kept, generated password Secret, waits for it before the gateway starts and sets `FERRUM_DATABASE__URL`. `database.urlSecret` points at an existing Postgres instead. Rendering WES, TES or TRS with no database fails, as the gateway would answer 503. `values.yaml` now lists `gateway.enable.beacon` and `trs`.
+
 - **`lab-kit status` exits non-zero when a check fails**, so it works as a post-start check in scripts. Checked against a TRS-only gateway (ADR-044): `trs` and `trs api` yes on Postgres; on SQLite `trs api` answers 503 and the command fails.
 
 - **Ferrum v0.5.5.** Ferrum crate and image pin is tag **v0.5.5** (`5f510ae6`); images `v0.5.5`, `-edge`, `-edge-infra`, `-drs`, `-compute`. `config/ci/ferrum-image-standards.txt` names `v0.5.5`, so `--services` with a single API now picks its own image (`-trs`, `-beacon`, `-htsget`, `-wes`, `-tes`; Ferrum ADR-044). v0.5.5 adds pathogen sample metadata (F1) and a shared migration; a database it migrated cannot be opened by v0.5.4.
