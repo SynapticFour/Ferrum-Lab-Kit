@@ -20,6 +20,8 @@ pub fn generate_helm_values(cfg: &LabKitConfig, output_path: &Path) -> Result<()
     };
 
     let solum_enabled = is_solum_enabled(cfg);
+    let variant = crate::FerrumImageVariant::from_config(cfg);
+    let postgres = variant.serves_postgres_only_apis(&crate::deployed_standards(cfg));
     let root = HelmRoot {
         global: GlobalVals {
             image_registry: "ghcr.io/synapticfour".into(),
@@ -30,7 +32,7 @@ pub fn generate_helm_values(cfg: &LabKitConfig, output_path: &Path) -> Result<()
         },
         gateway: GatewayVals {
             enabled: enable.any(),
-            image: crate::default_ferrum_image_for(crate::FerrumImageVariant::from_config(cfg)),
+            image: crate::default_ferrum_image_for(variant),
             port: 8080,
             enable,
             adapters: adapter_runtime(cfg),
@@ -43,6 +45,16 @@ pub fn generate_helm_values(cfg: &LabKitConfig, output_path: &Path) -> Result<()
                     .and_then(|s3| s3.crypt4gh_key_secret.clone())
                     .unwrap_or_default(),
             },
+        },
+        database: DatabaseVals {
+            postgres: PostgresVals {
+                enabled: postgres,
+                image: "docker.io/library/postgres:16.10-alpine".into(),
+                storage: "10Gi".into(),
+                storage_class: String::new(),
+                existing_secret: String::new(),
+            },
+            url_secret: String::new(),
         },
         solum: SolumVals {
             enabled: solum_enabled,
@@ -92,6 +104,7 @@ struct HelmRoot {
     global: GlobalVals,
     lab: HelmLab,
     gateway: GatewayVals,
+    database: DatabaseVals,
     solum: SolumVals,
     auth: AuthVals,
     services: LegacyServicesVals,
@@ -196,6 +209,25 @@ fn adapter_runtime(cfg: &LabKitConfig) -> AdapterRuntime {
     a
 }
 
+/// Postgres for WES, TES and TRS, which keep their state there only (Compose: `ferrum-db`).
+#[derive(Serialize)]
+struct DatabaseVals {
+    postgres: PostgresVals,
+    #[serde(rename = "urlSecret")]
+    url_secret: String,
+}
+
+#[derive(Serialize)]
+struct PostgresVals {
+    enabled: bool,
+    image: String,
+    storage: String,
+    #[serde(rename = "storageClass")]
+    storage_class: String,
+    #[serde(rename = "existingSecret")]
+    existing_secret: String,
+}
+
 #[derive(Serialize)]
 struct SolumVals {
     enabled: bool,
@@ -255,6 +287,12 @@ dataset_id = "ds1"
         );
         assert!(yaml.contains("beacon: true"));
         assert!(yaml.contains("drs: false"));
+        let v: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+        assert_eq!(
+            v["database"]["postgres"]["enabled"],
+            serde_yaml::Value::Bool(false),
+            "Beacon keeps no state in Postgres"
+        );
         assert!(
             !yaml.contains(":latest"),
             "generated helm values must pin a SHA, not float :latest"
@@ -303,6 +341,16 @@ compute_backend = "slurm"
         assert!(yaml.contains("tes_backend: slurm"));
         assert!(yaml.contains("wes_slurm_partition: batch"));
         assert!(yaml.contains("keySecret: ''"));
+        let v: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
+        assert_eq!(
+            v["database"]["postgres"]["enabled"],
+            serde_yaml::Value::Bool(true),
+            "WES and TES need Postgres: {yaml}"
+        );
+        assert_eq!(
+            v["database"]["postgres"]["image"].as_str(),
+            Some("docker.io/library/postgres:16.10-alpine")
+        );
     }
 
     #[test]

@@ -1,4 +1,9 @@
 {{- if .Values.gateway.enabled }}
+{{- $dbName := printf "%s-db" (include "ferrum-lab-kit.name" .) }}
+{{- $needsDb := or .Values.gateway.enable.wes .Values.gateway.enable.tes .Values.gateway.enable.trs }}
+{{- if and $needsDb (not .Values.database.postgres.enabled) (not .Values.database.urlSecret) }}
+{{- fail "WES, TES and TRS keep their state in Postgres only: set database.postgres.enabled=true or database.urlSecret" }}
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -30,6 +35,12 @@ spec:
         app.kubernetes.io/component: gateway
         {{- include "ferrum-lab-kit.labels" . | nindent 8 }}
     spec:
+      {{- if .Values.database.postgres.enabled }}
+      initContainers:
+        - name: wait-for-db
+          image: {{ .Values.database.postgres.image }}
+          command: ["sh", "-c", "until pg_isready -h {{ $dbName }} -p 5432 -U ferrum; do sleep 2; done"]
+      {{- end }}
       containers:
         - name: ferrum-gateway
           image: {{ .Values.gateway.image }}
@@ -94,6 +105,21 @@ spec:
               value: /data/ferrum/keys
             - name: FERRUM_ENCRYPTION__GENERATE_NODE_KEY
               value: "false"
+            {{- end }}
+            {{- if .Values.database.postgres.enabled }}
+            - name: FERRUM_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.postgres.existingSecret | default $dbName }}
+                  key: password
+            - name: FERRUM_DATABASE__URL
+              value: "postgres://ferrum:$(FERRUM_DB_PASSWORD)@{{ $dbName }}:5432/ferrum"
+            {{- else if .Values.database.urlSecret }}
+            - name: FERRUM_DATABASE__URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.database.urlSecret }}
+                  key: url
             {{- end }}
             {{- if .Values.solum.enabled }}
             - name: FERRUM_SOLUM__BASE_URL

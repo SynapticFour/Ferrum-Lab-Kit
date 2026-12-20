@@ -18,6 +18,8 @@ gateway:
     htsget: false
     wes: false
     tes: false
+    beacon: false
+    trs: false
   adapters:
     storage_backend: ""
     storage_base_path: ""
@@ -36,6 +38,21 @@ gateway:
   # The chart refuses to render S3 storage without it. Back the key up.
   crypt4gh:
     keySecret: ""
+
+# WES, TES and TRS keep their state in Postgres only; on SQLite they answer 503.
+# `lab-kit generate helm` turns database.postgres on when the gateway serves one of
+# them. The chart refuses to render WES, TES or TRS without a database.
+database:
+  postgres:
+    enabled: false
+    image: docker.io/library/postgres:16.10-alpine
+    storage: 10Gi
+    storageClass: ""
+    # Secret with key `password` (URL-safe characters). Empty: the chart creates
+    # `<release>-db` with a random password and keeps it across upgrades.
+    existingSecret: ""
+  # An existing Postgres instead: Secret with key `url` (postgres://user:pass@host:5432/db).
+  urlSecret: ""
 
 solum:
   enabled: false

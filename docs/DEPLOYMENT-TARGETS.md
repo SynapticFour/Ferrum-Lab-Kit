@@ -16,6 +16,7 @@ Lab Kit targets three environments equally (see `lab-kit generate …`).
 - **Use case:** institutional clusters, shared operations.
 - **Flow:** `lab-kit generate helm` produces a values overlay with `gateway.enable.*`; combine with chart under `deploy/helm/` (`deployment-gateway.yaml`, optional `deployment-solum.yaml`).
 - **Target:** Kubernetes 1.27+; gateway **disabled** in default `values.yaml` until generate enables it.
+- **Postgres for WES, TES and TRS:** they keep their state in Postgres only (on SQLite they answer 503). When the gateway serves one of them, `generate helm` sets `database.postgres.enabled=true`: the chart runs a Postgres StatefulSet `<release>-db` with a 10 Gi volume (`database.postgres.storage`, `storageClass`), creates a Secret with a random password that it keeps across upgrades and uninstalls (or uses `database.postgres.existingSecret`, key `password`), waits for it with an init container and sets `FERRUM_DATABASE__URL`. For an existing database set `database.urlSecret` (key `url`) instead. The chart refuses to render WES, TES or TRS with neither.
 
 ## 3. HPC / SLURM + systemd
 
