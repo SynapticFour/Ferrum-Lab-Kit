@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Pin Ferrum v0.5.7** (`9fde0000`): crate and images. v0.5.7 adds the residency proof per object and in-node compute reads (R1).
+
 - **Pin Ferrum v0.5.6** (`6d32cd11`): crate and images (`:v0.5.6`, `-edge`, `-edge-infra`, `-drs`, `-compute`, the single-standard `-trs`, `-beacon`, `-htsget`, `-wes`, `-tes`). v0.5.6 brings edge-to-hub sync end to end (F5) and federated sample filters (F1).
 
 - **Helm: Postgres for WES, TES and TRS.** Chart 0.3.0. `generate helm` turns `database.postgres` on when the gateway serves WES, TES or TRS (same rule as Compose's `ferrum-db`); the chart then runs a Postgres StatefulSet with a persistent volume and a kept, generated password Secret, waits for it before the gateway starts and sets `FERRUM_DATABASE__URL`. `database.urlSecret` points at an existing Postgres instead. Rendering WES, TES or TRS with no database fails, as the gateway would answer 503. `values.yaml` now lists `gateway.enable.beacon` and `trs`.
