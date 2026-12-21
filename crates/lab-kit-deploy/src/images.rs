@@ -262,7 +262,7 @@ fn first_pin(raw: &str) -> String {
     raw.lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#'))
-        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.5.6")
+        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.5.7")
         .to_string()
 }
 
@@ -315,7 +315,7 @@ mod tests {
             FerrumImageVariant::from_config(&cfg),
             FerrumImageVariant::Beacon
         );
-        assert!(default_ferrum_image_for(FerrumImageVariant::Beacon).ends_with(":v0.5.6-beacon"));
+        assert!(default_ferrum_image_for(FerrumImageVariant::Beacon).ends_with(":v0.5.7-beacon"));
     }
 
     fn set(ids: &[ServiceId]) -> BTreeSet<ServiceId> {
