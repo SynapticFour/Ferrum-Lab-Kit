@@ -39,7 +39,7 @@ Every document under `docs/`, grouped as a tutorial, how-to guides, reference, a
 | Document | What it is |
 |----------|------------|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Crates, and how configuration becomes start files. |
-| [FOR-EVALUATORS.md](FOR-EVALUATORS.md) | Status, the v0.5.8 pin, and what this page does not record. |
+| [FOR-EVALUATORS.md](FOR-EVALUATORS.md) | Status, the v0.5.9 pin, and what this page does not record. |
 | [DEPLOYMENT-TARGETS.md](DEPLOYMENT-TARGETS.md) | Compose, Kubernetes, systemd, and the field board as targets. |
 
 ## Examples in the repo
