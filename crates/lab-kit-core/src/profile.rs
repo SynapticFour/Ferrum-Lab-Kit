@@ -423,7 +423,16 @@ mod tests {
         assert!(is_bra_enabled(&cfg));
         assert!(cfg.services.drs.is_some());
         assert!(cfg.services.wes.is_some());
-        assert_eq!(cfg.bra.as_ref().unwrap().bra_tag, "v0.2.20");
+        // Read from the profile this test parses, not written again here. It said
+        // "v0.2.20" and so had to be edited by hand on every BRA bump -- found by failing
+        // on the move to v0.2.21. What is worth holding is that the profile's bra_tag
+        // reaches the parsed config, not which release it happens to name today.
+        let want = raw
+            .lines()
+            .find_map(|l| l.strip_prefix("bra_tag = "))
+            .map(|v| v.trim().trim_matches('"').to_string())
+            .expect("the profile names a bra_tag");
+        assert_eq!(cfg.bra.as_ref().unwrap().bra_tag, want);
     }
 
     #[test]
