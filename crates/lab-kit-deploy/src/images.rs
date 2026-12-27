@@ -317,7 +317,7 @@ mod tests {
         );
         // Derived from the pin file the code reads, not from a version written here.
         // This asserted ":v0.5.10-beacon" and so had to be edited by hand on every Ferrum
-        // bump -- it was found by failing on the move to v0.5.17, seven releases after the
+        // bump -- it was found by failing on the move to v0.5.18, seven releases after the
         // number in it was last true. What is worth holding is the relationship: the beacon
         // variant is the standards base with "-beacon" after it.
         let base = standard_images_base().expect("the pinned release publishes standard images");
