@@ -1,2 +1,2 @@
 # Ferrum DRS-only image (profile-drs). Bumped with ./scripts/bump-ferrum.sh. Override with FERRUM_IMAGE.
-ghcr.io/synapticfour/ferrum:88019abe3268cd71f62c966c38119d22926fd583-drs
+ghcr.io/synapticfour/ferrum:65c57c8851758feca0b321e0dc5aef11af132cf8-drs
