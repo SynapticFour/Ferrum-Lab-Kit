@@ -8,7 +8,7 @@ Für eine Person, die Ferrum in Betrieb nimmt, und für eine Person, die diesen 
 
 **Status: Frühe Nutzung.** Registry: TOOL-LAB-KIT-STATUS-001. Die ältere Zeile „Early access“ ist dieselbe Stufe. Frühe Nutzung ist kein Gütesiegel.
 
-Der Pin in `config/ci/ferrum-revision.txt` ist Ferrum-Tag **v0.5.19** (`88019abe3268cd71f62c966c38119d22926fd583`). Er ist die Datei auf diesem Commit. Der Standardzweig von Ferrum kann danach weiterlaufen. Der Pin sagt nicht, dass jeder spätere Ferrum-Commit v0.5.19 ist.
+Der Pin in `config/ci/ferrum-revision.txt` ist Ferrum-Tag **v0.5.20** (`65c57c8851758feca0b321e0dc5aef11af132cf8`). Er ist die Datei auf diesem Commit. Der Standardzweig von Ferrum kann danach weiterlaufen. Der Pin sagt nicht, dass jeder spätere Ferrum-Commit v0.5.20 ist.
 
 **Ferrum Lab Kit** ist ein **Compose-/Helm-/systemd-On-Ramp** zu [Ferrum](https://github.com/SynapticFour/Ferrum): es erzeugt Deploy-YAML, Env-Dateien und Operator-Tools um das **Ferrum-Monolith-Image** (`ghcr.io/synapticfour/ferrum`, SHA-Pin). Es ist ein **eigenes Repository** (kein Fork) und **implementiert keine GA4GH-Protokoll-Logik**. Runtime-I/O (Beacon/DRS/WES/…) ist der Ferrum-Container.
 
