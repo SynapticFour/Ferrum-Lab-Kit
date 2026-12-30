@@ -49,6 +49,7 @@ PINS = {
         ("config/lab-kit.example.toml", rf'solum_tag = "{V}"'),
         ("config/profiles/*solum*.toml", rf'^solum_tag = "{V}"'),
         ("deploy/docker-compose/solum.yml", rf"SOLUM_REF:-{V}"),
+        ("deploy/docker-compose/Dockerfile.solum-sidecar", rf"^ARG SOLUM_REF={V}"),
         ("docs/SOLUM-CO-DEPLOY.md", rf'solum_tag = "{V}"'),
     ]),
     "BRA tag": ("crates/lab-kit-core/src/config.rs", rf'fn default_bra_tag\(\) -> String \{{[^}}]*?"{V}"', [
