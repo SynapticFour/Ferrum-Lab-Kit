@@ -262,7 +262,9 @@ fn first_pin(raw: &str) -> String {
     raw.lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#'))
-        .unwrap_or("ghcr.io/synapticfour/ferrum:v0.5.10")
+        // The file is compiled in, so this can only happen to whoever empties it. An old image
+        // named here instead would reach a user without a word: it said v0.5.10 for ten releases.
+        .expect("a pin file in config/ci names an image")
         .to_string()
 }
 

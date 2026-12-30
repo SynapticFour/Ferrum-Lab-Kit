@@ -26,6 +26,8 @@ jobs:
           components: rustfmt, clippy
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
+      - name: Every mention of a suite version names the same one
+        run: python3 scripts/check-pins-agree.py
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
