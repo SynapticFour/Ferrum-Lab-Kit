@@ -115,7 +115,7 @@ Mehr in [docs/GA4GH-STANDARDS.md](docs/GA4GH-STANDARDS.md).
 
 ## Open-Core-Modell
 
-Die Software ist frei unter der Apache License, Version 2.0 (siehe [LICENSE](LICENSE) und [LICENSING-HISTORY.md](LICENSING-HISTORY.md)). Die gepinnte Ferrum-Version wurde unter BUSL-1.1 veröffentlicht; siehe Ferrums [LICENSING-HISTORY.md](https://github.com/SynapticFour/Ferrum/blob/main/LICENSING-HISTORY.md). Bezahlt werden Dienstleistungen und Zusagen. Preise stehen auf der [Beratungsseite](https://synapticfour.com/de/consulting/). **PDF-Konformitätsberichte** prüfen weiterhin einen signierten `FERRUM_LAB_KIT_LICENSE_KEY` (`flk1.<payload>.<sig>`) und **`lab-kit license activate`**, weil der Code das tut. JSON-Berichte sind nicht an diesen Schlüssel gebunden. Details: [docs/BUSINESS-MODEL.md](docs/BUSINESS-MODEL.md).
+Die Software ist frei unter der Apache License, Version 2.0 (siehe [LICENSE](LICENSE) und [LICENSING-HISTORY.md](LICENSING-HISTORY.md)). Auch die gepinnte Ferrum-Version steht unter der Apache License, Version 2.0, wie jede Ferrum-Version ab v0.3.11. Ältere Versionen behalten die Business Source License 1.1; siehe Ferrums [LICENSING-HISTORY.md](https://github.com/SynapticFour/Ferrum/blob/main/LICENSING-HISTORY.md). Bezahlt werden Dienstleistungen und Zusagen. Preise stehen auf der [Beratungsseite](https://synapticfour.com/de/consulting/). **PDF-Konformitätsberichte** prüfen weiterhin einen signierten `FERRUM_LAB_KIT_LICENSE_KEY` (`flk1.<payload>.<sig>`) und **`lab-kit license activate`**, weil der Code das tut. JSON-Berichte sind nicht an diesen Schlüssel gebunden. Details: [docs/BUSINESS-MODEL.md](docs/BUSINESS-MODEL.md).
 
 ## CLI (`lab-kit`)
 

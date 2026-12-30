@@ -5,4 +5,5 @@ This product is licensed under the Apache License, Version 2.0.
 
 Third-party notices
 
-The pinned Ferrum crates at v0.3.2 were published under the Business Source License 1.1. See Ferrum's LICENSING-HISTORY.md.
+The pinned Ferrum crates are licensed under the Apache License, Version 2.0. Ferrum
+versions up to v0.3.10 were published under the Business Source License 1.1. See Ferrum's LICENSING-HISTORY.md.

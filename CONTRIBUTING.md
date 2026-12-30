@@ -15,7 +15,7 @@ python3 scripts/spdx-rs.py . --license Apache-2.0 --check
 
 New first-party Rust files start with `// SPDX-License-Identifier: Apache-2.0`.
 
-Paid are services and commitments. Prices are on the [consulting page](https://synapticfour.com/en/consulting/). The pinned Ferrum version was released under BUSL-1.1; see Ferrum's LICENSING-HISTORY.md.
+Paid are services and commitments. Prices are on the [consulting page](https://synapticfour.com/en/consulting/). The pinned Ferrum version is licensed under the Apache License, Version 2.0, as is every Ferrum version from v0.3.11 on. Older versions keep the Business Source License 1.1; see Ferrum's LICENSING-HISTORY.md.
 
 Or `./install.sh` for a release build of the `lab-kit` binary (see [README](README.md#install-cli-optional)).
 
