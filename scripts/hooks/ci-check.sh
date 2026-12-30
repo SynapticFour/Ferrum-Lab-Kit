@@ -8,6 +8,8 @@ use_linkable_macos_sdk
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
+echo "ci-check: suite versions agree"
+python3 scripts/check-pins-agree.py
 echo "ci-check: cargo fmt --check"
 cargo fmt --all -- --check
 
