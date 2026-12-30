@@ -649,7 +649,7 @@ fn default_solum_timeout() -> u64 {
 
 fn default_solum_tag() -> String {
     // Same git tag as Solum-Demo PINNED_VERSIONS.txt Solum-ref (suite 2026.12).
-    "v0.1.7".into()
+    "v0.1.8".into()
 }
 
 impl Default for SolumSection {
@@ -686,7 +686,7 @@ fn default_bra_port() -> u16 {
 }
 
 fn default_bra_tag() -> String {
-    "v0.2.21".into()
+    "v0.2.22".into()
 }
 
 impl Default for BraSection {
