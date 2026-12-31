@@ -9,4 +9,4 @@ rust-version.workspace = true
 
 [dependencies]
 # Pin must stay in sync with config/ci/ferrum-revision.txt (full git SHA recommended).
-ferrum-core = { git = "https://github.com/SynapticFour/Ferrum.git", rev = "44b3af77f737e2621d467e031fd60e885112c25a" }
+ferrum-core = { git = "https://github.com/SynapticFour/Ferrum.git", rev = "b1ab0e9ac98d105becd4a15617e4eb5b07a9906d" }
