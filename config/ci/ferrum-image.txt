@@ -1,3 +1,3 @@
 # Default Ferrum monolith image for generated Compose/Helm (full variant, unsuffixed SHA tag).
 # Bumped with ./scripts/bump-ferrum.sh. Override with FERRUM_IMAGE.
-ghcr.io/synapticfour/ferrum:b1ab0e9ac98d105becd4a15617e4eb5b07a9906d
+ghcr.io/synapticfour/ferrum:f247005833074e46f57029f67e2f425d27abbba8
