@@ -125,6 +125,15 @@ merge_env_file() {
   done <"$src"
 }
 
+# Give KEY a value in .env, unless it has one.
+set_env_default() {
+  local key="$1" value="$2"
+  grep -qE "^${key}=." "$ROOT/.env" 2>/dev/null && return 0
+  touch "$ROOT/.env"
+  sed -i.bak "/^${key}=$/d" "$ROOT/.env" && rm -f "$ROOT/.env.bak"
+  printf '%s=%s\n' "$key" "$value" >>"$ROOT/.env"
+}
+
 install_docker_apt() {
   if command -v docker >/dev/null 2>&1; then
     echo "==> Docker already installed: $(docker --version)"
@@ -268,6 +277,16 @@ main() {
   if [[ -f "$ROOT/.env.example" && ! -f "$ROOT/.env" ]]; then
     echo "==> Creating .env from .env.example (edit tokens before production use)"
     cp "$ROOT/.env.example" "$ROOT/.env"
+  fi
+
+  # The container writes as the owner of the data folder; with sudo that is not root.
+  set_env_default FERRUM_UID "${SUDO_UID:-$(id -u)}"
+  set_env_default FERRUM_GID "${SUDO_GID:-$(id -g)}"
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown "${SUDO_UID:-0}:${SUDO_GID:-0}" "$DATA_DIR" "$DATA_DIR/objects"
+  fi
+  if [[ "$WITH_SOLUM" -eq 1 ]]; then
+    set_env_default SOLUM_SIDECAR_TOKEN "solum-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
   fi
 
   local lab_kit profile

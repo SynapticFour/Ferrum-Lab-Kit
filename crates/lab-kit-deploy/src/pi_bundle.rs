@@ -282,6 +282,7 @@ Manual equivalent:
 ```bash
 set -a; source .env; set +a
 mkdir -p "${{FERRUM_DATA_DIR:-$HOME/.ferrum}}/objects"
+printf 'FERRUM_UID=%s\nFERRUM_GID=%s\n' "$(id -u)" "$(id -g)" >>.env   # once: the container writes as you
 docker compose -f docker-compose.yml up -d --build
 ```
 
@@ -420,6 +421,16 @@ DATA_DIR="${FERRUM_DATA_DIR:-$HOME/.ferrum}"
 DATA_DIR="${DATA_DIR/#\$HOME/$HOME}"
 export FERRUM_DATA_DIR="$DATA_DIR"
 mkdir -p "$DATA_DIR/objects"
+# The container writes as the owner of the data folder; with sudo that is not root.
+if ! grep -q '^FERRUM_UID=.' .env 2>/dev/null; then
+  printf 'FERRUM_UID=%s\nFERRUM_GID=%s\n' "${SUDO_UID:-$(id -u)}" "${SUDO_GID:-$(id -g)}" >>.env
+fi
+FERRUM_UID="$(sed -n 's/^FERRUM_UID=//p' .env)"
+FERRUM_GID="$(sed -n 's/^FERRUM_GID=//p' .env)"
+export FERRUM_UID FERRUM_GID
+if [[ "$(id -u)" -eq 0 ]]; then
+  chown "$FERRUM_UID:$FERRUM_GID" "$DATA_DIR" "$DATA_DIR/objects"
+fi
 data_dev="$(df -P "$DATA_DIR" | awk 'NR==2 {print $1}')"
 case "$data_dev" in
   *mmcblk*)

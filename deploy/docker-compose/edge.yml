@@ -8,6 +8,9 @@
 
 services:
   ferrum-gateway:
+    # The data folder belongs to the person who installs, so the gateway runs as that person.
+    # install-edge.sh and the Raspberry Pi kit write both numbers into .env.
+    user: "${FERRUM_UID:-65532}:${FERRUM_GID:-65532}"
     environment:
       # SQLite backend (Africa Prompt 1)
       FERRUM_AFRICA__OFFLINE_FIRST: "true"
