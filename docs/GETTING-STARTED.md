@@ -19,7 +19,19 @@ make up-with-solum
 make up-with-infra-solum
 ```
 
-Stop: `make down`. Remove volumes: `make destroy`.
+Stop: `make down`. The data stays in `~/.ferrum` (`FERRUM_DATA_DIR`), also after `make destroy`, which removes the containers and the volumes of the companions.
+
+## Write and read protected data
+
+Everybody who reaches the node may ask the Beacon and read `/health`. Uploads and protected files need a token. With ga4gh-infra people sign in there. Without it, the secret in `.env` signs one:
+
+```bash
+export FERRUM_GATEWAY_URL=http://127.0.0.1:8080
+export FERRUM_TOKEN="$(lab-kit token --name ada)"
+lab-kit ingest upload --file reads.fastq.gz
+```
+
+The file belongs to the name. `--role analyst` reads and analyses, `--role admin` may do everything. A token is valid for 12 hours, 24 at most.
 
 ## CLI (optional)
 
@@ -34,6 +46,8 @@ Then, for a Beacon v2 + DRS edge:
 
 ```bash
 cp .env.example .env
+mkdir -p ~/.ferrum/objects
+printf 'FERRUM_UID=%s\nFERRUM_GID=%s\nFERRUM_JWT_SECRET=%s\n' "$(id -u)" "$(id -g)" "$(openssl rand -hex 32)" >> .env
 lab-kit init --profile field-edge --non-interactive
 lab-kit generate compose --config lab-kit.toml --fragments deploy/docker-compose -o docker-compose.yml
 docker compose -f docker-compose.yml up -d

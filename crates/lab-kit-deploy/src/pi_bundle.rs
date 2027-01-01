@@ -153,19 +153,10 @@ fn copy_pi_fragments(
 fn rewrite_compose_paths_for_kit(compose_path: &Path) -> Result<(), DeployError> {
     let raw = fs::read_to_string(compose_path)?;
     // Generated compose may still reference repo-root defaults; pin kit-relative paths.
-    let patched = raw
-        .replace(
-            "${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}",
-            "${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}",
-        )
-        .replace(
-            "${GA4GH_INFRA_SECRETS_DIR:-deploy/docker-compose/ga4gh-infra-secrets}",
-            "${GA4GH_INFRA_SECRETS_DIR:-./deploy/docker-compose/ga4gh-infra-secrets}",
-        )
-        .replace(
-            "${SOLUM_DOCKER_CONTEXT:-deploy/docker-compose}",
-            "${SOLUM_DOCKER_CONTEXT:-./deploy/docker-compose}",
-        );
+    let patched = raw.replace(
+        "${SOLUM_DOCKER_CONTEXT:-deploy/docker-compose}",
+        "${SOLUM_DOCKER_CONTEXT:-./deploy/docker-compose}",
+    );
     fs::write(compose_path, patched)?;
     Ok(())
 }
@@ -199,6 +190,15 @@ fn pi_env_file(
         max_mem = max_mem
     ));
     out.push('\n');
+
+    if !want_infra {
+        out.push_str("# Signs the tokens of `lab-kit token --env-file .env`. Keep it secret.\n");
+        out.push_str(&format!(
+            "FERRUM_JWT_SECRET={}{}\n\n",
+            uuid::Uuid::new_v4().simple(),
+            uuid::Uuid::new_v4().simple()
+        ));
+    }
 
     if want_infra {
         out.push_str("GA4GH_IMAGE_PREFIX=ghcr.io/synapticfour\n");
@@ -282,6 +282,7 @@ Manual equivalent:
 ```bash
 set -a; source .env; set +a
 mkdir -p "${{FERRUM_DATA_DIR:-$HOME/.ferrum}}/objects"
+printf 'FERRUM_UID=%s\nFERRUM_GID=%s\n' "$(id -u)" "$(id -g)" >>.env   # once: the container writes as you
 docker compose -f docker-compose.yml up -d --build
 ```
 
@@ -292,6 +293,16 @@ curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/ga4gh/beacon/v2/info
 curl -fsS http://127.0.0.1:8080/ga4gh/drs/v1/service-info
 {solum_verify}{infra_verify}
+```
+
+## Write and read protected data
+
+Without ga4gh-infra, where a `lab-kit` program is at hand (`.env` holds the secret; keep both safe):
+
+```bash
+export FERRUM_GATEWAY_URL=http://127.0.0.1:8080
+export FERRUM_TOKEN="$(lab-kit token --env-file .env --name ada)"
+lab-kit ingest upload --file reads.fastq.gz
 ```
 
 ## What this kit is (and is not)
@@ -420,6 +431,16 @@ DATA_DIR="${FERRUM_DATA_DIR:-$HOME/.ferrum}"
 DATA_DIR="${DATA_DIR/#\$HOME/$HOME}"
 export FERRUM_DATA_DIR="$DATA_DIR"
 mkdir -p "$DATA_DIR/objects"
+# The container writes as the owner of the data folder; with sudo that is not root.
+if ! grep -q '^FERRUM_UID=.' .env 2>/dev/null; then
+  printf 'FERRUM_UID=%s\nFERRUM_GID=%s\n' "${SUDO_UID:-$(id -u)}" "${SUDO_GID:-$(id -g)}" >>.env
+fi
+FERRUM_UID="$(sed -n 's/^FERRUM_UID=//p' .env)"
+FERRUM_GID="$(sed -n 's/^FERRUM_GID=//p' .env)"
+export FERRUM_UID FERRUM_GID
+if [[ "$(id -u)" -eq 0 ]]; then
+  chown "$FERRUM_UID:$FERRUM_GID" "$DATA_DIR" "$DATA_DIR/objects"
+fi
 data_dev="$(df -P "$DATA_DIR" | awk 'NR==2 {print $1}')"
 case "$data_dev" in
   *mmcblk*)
@@ -428,6 +449,12 @@ case "$data_dev" in
     ;;
 esac
 echo "==> Data device: $data_dev"
+
+if compgen -G "deploy/docker-compose/ga4gh-infra-secrets/*.pem" >/dev/null; then
+  # The services join this group to read their signing keys.
+  chgrp "$FERRUM_GID" deploy/docker-compose/ga4gh-infra-secrets/*.pem
+  chmod 640 deploy/docker-compose/ga4gh-infra-secrets/*.pem
+fi
 
 echo "==> FERRUM_IMAGE=$FERRUM_IMAGE"
 echo "==> Data directory: $DATA_DIR"

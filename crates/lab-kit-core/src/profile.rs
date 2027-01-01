@@ -59,7 +59,7 @@ impl ProfileTemplate {
 
         let mut backend = self.backend;
         if let Some(dir) = overrides.data_dir {
-            backend.objects_path = dir.clone();
+            backend.objects_path = format!("{dir}/objects");
             backend.sqlite_path = format!("{dir}/ferrum.db");
         }
 

@@ -22,6 +22,8 @@ services:
       FERRUM_SERVICES__ENABLE_BEACON: "false"
       FERRUM_SERVICES__ENABLE_TRS: "false"
       FERRUM_SERVICES__ENABLE_PASSPORTS: "true"
+      # Without an identity provider: `lab-kit token` signs with this secret. Empty = off.
+      FERRUM_AUTH__JWT_SECRET: ${FERRUM_JWT_SECRET:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]

@@ -93,6 +93,89 @@ jobs:
       - name: install-edge.sh syntax check
         run: bash -n install-edge.sh
 
+  # What the README promises, on an empty machine: start, answer, stop, start again, remove.
+  first-start:
+    if: github.actor != 'dependabot[bot]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [up, up-with-infra-solum]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100
+      - uses: Swatinem/rust-cache@v2
+      - name: make ${{ matrix.target }}
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          make ${{ matrix.target }}
+      - name: The gateway answers, and the data outlives the container
+        env:
+          WITH_TOKEN: ${{ !contains(matrix.target, 'infra') }}
+        run: |
+          base=http://127.0.0.1:8080
+          curl -fsS "$base/health"
+          code="$(curl -s -o /dev/null -w '%{http_code}' -F file=@README.md "$base/api/v1/drs/ingest/file")"
+          [ "$code" = 401 ] || { echo "an upload without a token answers $code"; exit 1; }
+          if [ "$WITH_TOKEN" = true ]; then
+            export FERRUM_GATEWAY_URL="$base" FERRUM_TOKEN="$(lab-kit token --name ada)"
+            printf '>c\nACGT\n' > probe.fasta
+            lab-kit ingest upload --file probe.fasta | tee upload.json
+            id="$(python3 -c 'import json; print(json.load(open("upload.json"))["result"]["object_ids"][0])')"
+          fi
+          make down
+          make ${{ matrix.target }}
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "$base/health"
+          ls -l ~/.ferrum ~/.ferrum/objects*
+          test -s ~/.ferrum/ferrum.db
+          if [ "$WITH_TOKEN" = true ]; then
+            curl -fsS -H "Authorization: Bearer $FERRUM_TOKEN" "$base/api/v1/drs/objects/$id/stream" | cmp - probe.fasta
+          fi
+      - name: make destroy
+        run: make destroy
+      - name: Logs
+        if: failure()
+        run: docker ps -a; docker ps -aq | while read -r c; do docker logs --tail 40 "$c" 2>&1 | sed "s/^/$c /"; done
+
+  # The chart on a real cluster: the pod goes, the file stays.
+  first-start-helm:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.16.4
+      - uses: dtolnay/rust-toolchain@1.100
+      - uses: Swatinem/rust-cache@v2
+      - name: Cluster
+        run: kind create cluster --wait 120s
+      - name: Install, upload, lose the pod, read
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "FERRUM_JWT_SECRET=$secret" > node.env
+          kubectl create secret generic ferrum-jwt --from-literal=jwt-secret="$secret"
+          token="$(cargo run -q -p lab-kit-selector -- token --env-file node.env --name ada)"
+          helm install lab deploy/helm --set gateway.auth.jwtSecretName=ferrum-jwt --set gateway.enabled=true --set gateway.enable.drs=true \
+            --set gateway.enable.beacon=true --wait --timeout 8m
+          forward() {
+            kubectl port-forward svc/ferrum-lab-kit-gateway 8080:8080 >/dev/null &
+            curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+          }
+          forward
+          printf '>c\nACGT\n' > probe.fasta
+          id="$(curl -fsS -H "Authorization: Bearer $token" -F file=@probe.fasta http://127.0.0.1:8080/api/v1/drs/ingest/file | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+          kill %1
+          kubectl delete pod -l app.kubernetes.io/component=gateway --wait
+          kubectl rollout status deploy/ferrum-lab-kit-gateway --timeout 5m
+          forward
+          curl -fsS -H "Authorization: Bearer $token" "http://127.0.0.1:8080/api/v1/drs/objects/$id/stream" | cmp - probe.fasta
+      - name: Logs
+        if: failure()
+        run: kubectl describe pods; kubectl logs -l app.kubernetes.io/component=gateway --tail 60
+
   # ARM: main / manual only
   build-arm64:
     if: |

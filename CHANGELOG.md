@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Database, files and node key survive the container.** `lab-kit.toml` names folders of the host (`~/.ferrum`), and the generated `docker-compose.yml` passed those names on although the container does not see them. Ferrum then kept everything in a folder inside the container, and `make down`, an update or a new container removed it. Every profile was affected, the Raspberry Pi kit and the Helm chart too. Now the data folder is mounted at `/data` (`FERRUM_DATA_DIR`), an object folder of your own keeps its path, and the chart claims a volume (`gateway.data`). A test asks this of every profile, and CI takes the container and the pod away and reads the file again. `make up` recognises an old `docker-compose.yml` and says how to save what is in the container.
+- With S3 the node key lies in the data folder (`ferrum/keys`) and no longer in the volume `ferrum-crypt4gh-keys`. If you have that volume, copy the key first: `docker run --rm -v <project>_ferrum-crypt4gh-keys:/k -v ~/.ferrum:/d alpine sh -c 'mkdir -p /d/ferrum && cp -a /k /d/ferrum/keys'`, then give it to the owner of the folder.
+- `make up-with-infra`: the services read their signing keys again (the files were closed to the accounts inside the containers). `make up-with-solum`: the sidecar starts; it refuses plain HTTP unless told that the network is private, and now listens on this computer only.
+- **`lab-kit token`** signs a token for a node without ga4gh-infra, with a secret that the installer writes into `.env`. Without it nobody could upload a file to a plain node: Ferrum asks for a token, and nothing handed one out.
+- The Raspberry Pi guide no longer names `curl … | bash`: the script needs the files of the repository.
+- **Who uses `lab-kit generate compose` without `install-edge.sh`**: create the data folder first and set `FERRUM_UID` and `FERRUM_GID` in `.env` (`id -u`, `id -g`).
+
+- **`make up` works again on a machine that never ran it.** `install-edge.sh` read the path of `lab-kit` together with its own progress lines and stopped with "Error 127". On macOS `scripts/stack-up.sh` also stopped at an empty option list. On Linux, and so on every Raspberry Pi, the gateway then stopped with "Permission denied", because the container did not own `~/.ferrum`; it now runs as the person who installs (`FERRUM_UID`, `FERRUM_GID` in `.env`). `make up-with-solum` stopped without `SOLUM_SIDECAR_TOKEN`; the installer now writes a token of its own. CI now runs the start from the README: start, upload a file, stop, start again, read it, remove.
+
 - **Pin Ferrum v0.5.7** (`9fde0000`): crate and images. v0.5.7 adds the residency proof per object and in-node compute reads (R1).
 
 - **Pin Ferrum v0.5.6** (`6d32cd11`): crate and images (`:v0.5.6`, `-edge`, `-edge-infra`, `-drs`, `-compute`, the single-standard `-trs`, `-beacon`, `-htsget`, `-wes`, `-tes`). v0.5.6 brings edge-to-hub sync end to end (F5) and federated sample filters (F1).

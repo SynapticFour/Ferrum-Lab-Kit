@@ -125,6 +125,15 @@ merge_env_file() {
   done <"$src"
 }
 
+# Give KEY a value in .env, unless it has one.
+set_env_default() {
+  local key="$1" value="$2"
+  grep -qE "^${key}=." "$ROOT/.env" 2>/dev/null && return 0
+  touch "$ROOT/.env"
+  sed -i.bak "/^${key}=$/d" "$ROOT/.env" && rm -f "$ROOT/.env.bak"
+  printf '%s=%s\n' "$key" "$value" >>"$ROOT/.env"
+}
+
 install_docker_apt() {
   if command -v docker >/dev/null 2>&1; then
     echo "==> Docker already installed: $(docker --version)"
@@ -167,6 +176,7 @@ install_docker_apt() {
   echo "==> Docker installed."
 }
 
+# Only the path goes to stdout: the caller reads it from there.
 install_lab_kit_binary() {
   local arch bin_name dest
   arch="$(detect_arch)"
@@ -176,27 +186,27 @@ install_lab_kit_binary() {
   mkdir -p "$(dirname "$dest")"
 
   if [[ -x "$ROOT/bin/lab-kit" ]]; then
-    echo "==> Using bundled lab-kit: $ROOT/bin/lab-kit"
+    echo "==> Using bundled lab-kit: $ROOT/bin/lab-kit" >&2
     install -m 0755 "$ROOT/bin/lab-kit" "$dest"
     echo "$dest"
     return 0
   fi
   if [[ -x "$ROOT/bin/$bin_name" ]]; then
-    echo "==> Using bundled $bin_name"
+    echo "==> Using bundled $bin_name" >&2
     install -m 0755 "$ROOT/bin/$bin_name" "$dest"
     echo "$dest"
     return 0
   fi
 
   if command -v cargo >/dev/null 2>&1 && [[ -f "$ROOT/Cargo.toml" ]]; then
-    echo "==> Building lab-kit from source..."
+    echo "==> Building lab-kit from source..." >&2
     cargo build --release -p lab-kit-selector --locked
     install -m 0755 "$ROOT/target/release/lab-kit" "$dest"
     echo "$dest"
     return 0
   fi
 
-  echo "==> Downloading lab-kit release (${LAB_KIT_VERSION}, ${arch})..."
+  echo "==> Downloading lab-kit release (${LAB_KIT_VERSION}, ${arch})..." >&2
   local url tmp
   tmp="$(mktemp)"
   if [[ "$LAB_KIT_VERSION" == "latest" ]]; then
@@ -269,6 +279,21 @@ main() {
     cp "$ROOT/.env.example" "$ROOT/.env"
   fi
 
+  # The container writes as the owner of the data folder; with sudo that is not root.
+  set_env_default FERRUM_UID "${SUDO_UID:-$(id -u)}"
+  set_env_default FERRUM_GID "${SUDO_GID:-$(id -g)}"
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown "${SUDO_UID:-0}:${SUDO_GID:-0}" "$DATA_DIR" "$DATA_DIR/objects"
+  fi
+  # Nobody reads or writes protected data without a token. With ga4gh-infra people sign in
+  # there; without it `lab-kit token` signs one with this secret.
+  if [[ "$WITH_INFRA" -eq 0 ]]; then
+    set_env_default FERRUM_JWT_SECRET "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  fi
+  if [[ "$WITH_SOLUM" -eq 1 ]]; then
+    set_env_default SOLUM_SIDECAR_TOKEN "solum-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+  fi
+
   local lab_kit profile
   lab_kit="$(install_lab_kit_binary)"
   export PATH="$(dirname "$lab_kit"):$PATH"
@@ -296,6 +321,9 @@ main() {
   if [[ "$WITH_INFRA" -eq 1 ]]; then
     echo "==> Generating ga4gh-infra secrets (gitignored)..."
     "$lab_kit" generate infra-secrets --output deploy/docker-compose/ga4gh-infra-secrets
+    # The services join the group of the installing person to read their signing keys.
+    chgrp "$(sed -n 's/^FERRUM_GID=//p' "$ROOT/.env" | tail -1)" deploy/docker-compose/ga4gh-infra-secrets/*.pem
+    chmod 640 deploy/docker-compose/ga4gh-infra-secrets/*.pem
     merge_env_file deploy/docker-compose/ga4gh-infra-secrets/secrets.env "$ROOT/.env"
   fi
 
@@ -321,6 +349,10 @@ main() {
       echo "  Solum sidecar:   http://127.0.0.1:8787"
     fi
     echo ""
+    if [[ "$WITH_INFRA" -eq 0 ]]; then
+      echo "  Upload a file:   export FERRUM_TOKEN=\"\$($lab_kit token)\""
+      echo "                   $lab_kit ingest upload --file FILE"
+    fi
     echo "  Conformance:  lab-kit conformance run --config ${CONFIG}"
     echo "  Status:       lab-kit status --config ${CONFIG}"
     echo ""

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+use crate::compose::NodeData;
 use std::fs;
 use std::path::Path;
 
@@ -171,16 +172,14 @@ fn adapter_runtime(cfg: &LabKitConfig) -> AdapterRuntime {
             a.s3_endpoint = Some(s3.endpoint.as_str().to_string());
             a.s3_bucket = Some(s3.bucket.clone());
             a.s3_region = s3.region.clone();
-        } else if let Some(posix) = &drs.posix {
+        } else if drs.posix.is_some() {
             a.storage_backend = Some("local".into());
-            a.storage_base_path = Some(posix.root.clone());
+            a.storage_base_path = Some(NodeData::from_config(cfg).objects);
         }
     }
-    if a.storage_backend.is_none() {
-        if let Some(backend) = cfg.backend.as_ref() {
-            a.storage_backend = Some("local".into());
-            a.storage_base_path = Some(backend.objects_path.clone());
-        }
+    if a.storage_backend.is_none() && cfg.backend.is_some() {
+        a.storage_backend = Some("local".into());
+        a.storage_base_path = Some(NodeData::from_config(cfg).objects);
     }
     if let Some(wes) = cfg.services.wes.as_ref() {
         if wes

@@ -63,7 +63,8 @@ Use this as a **runbook scaffold** when bringing up or handing over an environme
 |----------|---------|
 | `FERRUM_IMAGE` | Override generated variant pin (`full` / `-edge` / `-edge-infra`). |
 | `FERRUM_PORT` | Host port for `ferrum-gateway` (default **8080**). |
-| `FERRUM_DATA_DIR` | Edge data bind mount (default `~/.ferrum`). |
+| `FERRUM_DATA_DIR` | Data folder of the node on the host: database, objects, node key. Default: the folder of `sqlite_path` in `lab-kit.toml` (`~/.ferrum` on the edge profiles). It has to exist. |
+| `FERRUM_UID`, `FERRUM_GID` | Owner of that folder (`id -u`, `id -g`); the gateway runs as this person. `install-edge.sh` fills them in. |
 | `FERRUM_GATEWAY_URL` | Base URL of ferrum-gateway for **`lab-kit ingest`**. |
 | `FERRUM_TOKEN` | Optional Bearer token for authenticated ingest. |
 | `FERRUM_LAB_KIT_LICENSE_KEY` | Optional; well-formed key for **PDF** reports after `lab-kit license activate`. |

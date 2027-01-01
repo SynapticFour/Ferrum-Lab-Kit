@@ -24,9 +24,11 @@ services:
       SOLUM_AUDIT: /data/audit.jsonl
       SOLUM_CONSENT_STORE: /data/consent.jsonl
       SOLUM_SIDECAR_BIND: 0.0.0.0:8787
+      # Plain HTTP inside the network of this stack; outside only on this computer (ports below).
+      SOLUM_ALLOW_PLAINTEXT_HTTP: "1"
       RUST_LOG: ${SOLUM_LOG:-info}
     ports:
-      - "${SOLUM_PORT:-8787}:8787"
+      - "127.0.0.1:${SOLUM_PORT:-8787}:8787"
     volumes:
       - solum-sidecar-data:/data
     restart: unless-stopped
