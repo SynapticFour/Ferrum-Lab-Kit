@@ -161,8 +161,10 @@ spec:
                   name: {{ .Values.database.urlSecret }}
                   key: url
             {{- else }}
-            - name: FERRUM_DATABASE__URL
-              value: "sqlite:/data/ferrum.db"
+            - name: FERRUM_DATABASE__DRIVER
+              value: sqlite
+            - name: FERRUM_DATABASE__SQLITE_PATH
+              value: /data/ferrum.db
             {{- end }}
             {{- if .Values.solum.enabled }}
             - name: FERRUM_SOLUM__BASE_URL

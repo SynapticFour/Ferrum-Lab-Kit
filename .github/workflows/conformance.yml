@@ -68,7 +68,7 @@ jobs:
           ! grep -q "kind: StatefulSet" /tmp/ext.yaml
           grep -A3 "FERRUM_DATABASE__URL" /tmp/ext.yaml | grep -q "name: ext-db"
           helm template t deploy/helm --set gateway.enabled=true --set gateway.enable.beacon=true > /tmp/beacon.yaml
-          grep -q 'value: "sqlite:/data/ferrum.db"' /tmp/beacon.yaml
+          grep -A1 "FERRUM_DATABASE__SQLITE_PATH" /tmp/beacon.yaml | grep -q "value: /data/ferrum.db"
           if helm template t deploy/helm --set gateway.enabled=true --set gateway.adapters.storage_base_path=/srv/genomes > /tmp/own.yaml 2>/tmp/own.err; then
             echo "an object folder of one's own needs its claim" >&2; exit 1
           fi

@@ -384,11 +384,9 @@ fn apply_lab_kit_runtime_env(
             .is_some_and(|u| u.starts_with("postgres"));
         let sqlite = cfg.backend.as_ref().is_none_or(|b| b.database == "sqlite");
         if sqlite && !has_postgres {
-            insert_env(
-                env,
-                "FERRUM_DATABASE__URL",
-                format!("sqlite:{SQLITE_IN_CONTAINER}"),
-            );
+            // Not as FERRUM_DATABASE__URL: until v0.5.25 Ferrum ignores the file in it.
+            insert_env(env, "FERRUM_DATABASE__DRIVER", "sqlite");
+            insert_env(env, "FERRUM_DATABASE__SQLITE_PATH", SQLITE_IN_CONTAINER);
         }
     }
 
@@ -1037,7 +1035,7 @@ secret_key = "SUPERSECRETSECRET"
             let env = &gateway["environment"];
             for key in [
                 "FERRUM_STORAGE__BASE_PATH",
-                "FERRUM_DATABASE__URL",
+                "FERRUM_DATABASE__SQLITE_PATH",
                 "FERRUM_AFRICA__SQLITE_PATH",
                 "FERRUM_AFRICA__OBJECTS_PATH",
                 "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR",
@@ -1045,14 +1043,11 @@ secret_key = "SUPERSECRETSECRET"
                 let Some(value) = env[key].as_str() else {
                     continue;
                 };
-                if value.starts_with("postgres") {
-                    continue;
-                }
-                let value = value.trim_start_matches("sqlite:");
                 assert!(mounted(&doc, value), "{}: {key}={value}", path.display());
             }
             assert!(
-                env["FERRUM_DATABASE__URL"].is_string(),
+                env["FERRUM_DATABASE__URL"].is_string()
+                    || env["FERRUM_DATABASE__SQLITE_PATH"].is_string(),
                 "{}",
                 path.display()
             );
