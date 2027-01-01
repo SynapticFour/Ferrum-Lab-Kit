@@ -6,6 +6,8 @@
 
 services:
   mock-idp:
+    # The signing keys belong to the person who installs, readable for the group of that person.
+    group_add: ["${FERRUM_GID:-65532}"]
     image: ${GA4GH_IMAGE_PREFIX:-ghcr.io/synapticfour}/mock-idp:${MOCK_IDP_VERSION:-0.2.19}
     networks: [lab]
     environment:
@@ -28,6 +30,8 @@ services:
       retries: 10
 
   visa-registry:
+    # The signing keys belong to the person who installs, readable for the group of that person.
+    group_add: ["${FERRUM_GID:-65532}"]
     image: ${GA4GH_IMAGE_PREFIX:-ghcr.io/synapticfour}/visa-registry:${VISA_REGISTRY_VERSION:-0.2.19}
     networks: [lab]
     command: ["/config/visa-registry.toml"]
@@ -103,6 +107,8 @@ services:
       retries: 10
 
   aai-broker:
+    # The signing keys belong to the person who installs, readable for the group of that person.
+    group_add: ["${FERRUM_GID:-65532}"]
     image: ${GA4GH_IMAGE_PREFIX:-ghcr.io/synapticfour}/aai-broker:${AAI_BROKER_VERSION:-0.2.19}
     networks: [lab]
     command: ["/config/broker.toml"]

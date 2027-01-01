@@ -321,6 +321,9 @@ main() {
   if [[ "$WITH_INFRA" -eq 1 ]]; then
     echo "==> Generating ga4gh-infra secrets (gitignored)..."
     "$lab_kit" generate infra-secrets --output deploy/docker-compose/ga4gh-infra-secrets
+    # The services join the group of the installing person to read their signing keys.
+    chgrp "$(sed -n 's/^FERRUM_GID=//p' "$ROOT/.env" | tail -1)" deploy/docker-compose/ga4gh-infra-secrets/*.pem
+    chmod 640 deploy/docker-compose/ga4gh-infra-secrets/*.pem
     merge_env_file deploy/docker-compose/ga4gh-infra-secrets/secrets.env "$ROOT/.env"
   fi
 

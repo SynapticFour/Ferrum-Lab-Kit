@@ -122,7 +122,7 @@ jobs:
             export FERRUM_GATEWAY_URL="$base" FERRUM_TOKEN="$(lab-kit token --name ada)"
             printf '>c\nACGT\n' > probe.fasta
             lab-kit ingest upload --file probe.fasta | tee upload.json
-            id="$(python3 -c 'import re; print(re.search(r"\b[0-9A-HJKMNP-TV-Z]{26}\b", open("upload.json").read()).group(0))')"
+            id="$(python3 -c 'import json; print(json.load(open("upload.json"))["result"]["object_ids"][0])')"
           fi
           make down
           make ${{ matrix.target }}

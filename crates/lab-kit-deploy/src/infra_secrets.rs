@@ -44,7 +44,8 @@ pub fn generate_infra_secrets(output_dir: &Path, overwrite: bool) -> Result<(), 
         {
             use std::os::unix::fs::PermissionsExt;
             let mut perms = fs::metadata(&path)?.permissions();
-            perms.set_mode(0o600);
+            // The group: the services run under accounts of their own and join it (infra.yml).
+            perms.set_mode(0o640);
             fs::set_permissions(&path, perms)?;
         }
     }

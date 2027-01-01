@@ -450,6 +450,12 @@ case "$data_dev" in
 esac
 echo "==> Data device: $data_dev"
 
+if compgen -G "deploy/docker-compose/ga4gh-infra-secrets/*.pem" >/dev/null; then
+  # The services join this group to read their signing keys.
+  chgrp "$FERRUM_GID" deploy/docker-compose/ga4gh-infra-secrets/*.pem
+  chmod 640 deploy/docker-compose/ga4gh-infra-secrets/*.pem
+fi
+
 echo "==> FERRUM_IMAGE=$FERRUM_IMAGE"
 echo "==> Data directory: $DATA_DIR"
 echo "==> Starting stack..."
