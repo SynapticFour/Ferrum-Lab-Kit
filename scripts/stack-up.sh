@@ -53,6 +53,22 @@ if [[ ! -f "$COMPOSE_OUT" ]]; then
   exec "$ROOT/install-edge.sh" ${args[@]+"${args[@]}"}
 fi
 
+# Written by Lab Kit until January 2027: database, files and key lie inside the container.
+if grep -q 'sqlite:~/' "$COMPOSE_OUT"; then
+  cat >&2 <<'EOF'
+This docker-compose.yml keeps the data of the node inside its container, where `make down`
+and every update remove it. Save it and write the file again:
+
+  docker compose cp 'ferrum-gateway:/app/~/.ferrum/.' ~/.ferrum-saved    # while it runs
+  make down && rm docker-compose.yml lab-kit.toml
+  make up && make down
+  cp -R ~/.ferrum-saved/. ~/.ferrum/ && make up
+
+Nothing to save: make down && rm docker-compose.yml lab-kit.toml && make up
+EOF
+  exit 1
+fi
+
 if [[ "$WITH_INFRA" -eq 1 ]] && ! grep -qE 'aai-broker|8180' "$COMPOSE_OUT" 2>/dev/null; then
   echo "Existing $COMPOSE_OUT does not include ga4gh-infra. Re-run:" >&2
   echo "  make destroy && make up-with-infra" >&2

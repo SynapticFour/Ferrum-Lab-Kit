@@ -320,7 +320,7 @@ fn apply_lab_kit_runtime_env(
     cfg: &LabKitConfig,
     _registry: &ServiceRegistry,
 ) -> Result<(), DeployError> {
-    let mut needs_key_volume = false;
+    let data = NodeData::from_config(cfg);
     let Ok(env) = gateway_env_map(merged) else {
         return Ok(());
     };
@@ -344,48 +344,50 @@ fn apply_lab_kit_runtime_env(
                 insert_env(env, "FERRUM_STORAGE__S3_REGION", region);
             }
             // Ferrum v0.5.0 encrypts uploads by default and does not start with S3
-            // storage and no key directory (Ferrum ADR-041). The key pair lives on a
-            // named volume; the gateway creates it on first start. Back it up: the
-            // objects in S3 cannot be read without it.
+            // storage and no key directory (Ferrum ADR-041). The key pair lives in the
+            // node's data folder; the gateway creates it on first start. Back it up:
+            // the objects in S3 cannot be read without it.
             insert_env(
                 env,
                 "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR",
                 CRYPT4GH_KEY_DIR_IN_CONTAINER,
             );
-            needs_key_volume = true;
-        } else if let Some(posix) = &drs.posix {
+        } else if drs.posix.is_some() {
             insert_env(env, "FERRUM_STORAGE__BACKEND", "local");
-            insert_env(env, "FERRUM_STORAGE__BASE_PATH", &posix.root);
+            insert_env(env, "FERRUM_STORAGE__BASE_PATH", &data.objects);
+            if data.objects_mount.is_some() {
+                // Beside a folder of the institute's own there is no room for the key.
+                insert_env(
+                    env,
+                    "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR",
+                    CRYPT4GH_KEY_DIR_IN_CONTAINER,
+                );
+            }
         }
     }
 
-    if let Some(backend) = cfg.backend.as_ref() {
-        if cfg
-            .services
-            .drs
-            .as_ref()
-            .and_then(|d| d.posix.as_ref())
-            .is_none()
-            && cfg
-                .services
-                .drs
-                .as_ref()
-                .and_then(|d| d.s3.as_ref())
-                .is_none()
-        {
-            insert_env(env, "FERRUM_STORAGE__BACKEND", "local");
-            insert_env(env, "FERRUM_STORAGE__BASE_PATH", &backend.objects_path);
-        }
+    let storage_named = cfg
+        .services
+        .drs
+        .as_ref()
+        .is_some_and(|d| d.posix.is_some() || d.s3.is_some());
+    if !storage_named {
+        insert_env(env, "FERRUM_STORAGE__BACKEND", "local");
+        insert_env(env, "FERRUM_STORAGE__BASE_PATH", &data.objects);
+    }
+
+    {
         // Not over the Postgres that WES, TES and TRS need (`add_postgres`).
         let has_postgres = env
             .get(Value::String("FERRUM_DATABASE__URL".into()))
             .and_then(Value::as_str)
             .is_some_and(|u| u.starts_with("postgres"));
-        if backend.database == "sqlite" && !has_postgres {
+        let sqlite = cfg.backend.as_ref().is_none_or(|b| b.database == "sqlite");
+        if sqlite && !has_postgres {
             insert_env(
                 env,
                 "FERRUM_DATABASE__URL",
-                format!("sqlite:{}", backend.sqlite_path),
+                format!("sqlite:{SQLITE_IN_CONTAINER}"),
             );
         }
     }
@@ -416,10 +418,8 @@ fn apply_lab_kit_runtime_env(
             "FERRUM_AFRICA__EMERGENCY_THRESHOLD",
             africa.emergency_threshold.to_string(),
         );
-        if let Some(backend) = cfg.backend.as_ref() {
-            insert_env(env, "FERRUM_AFRICA__SQLITE_PATH", &backend.sqlite_path);
-            insert_env(env, "FERRUM_AFRICA__OBJECTS_PATH", &backend.objects_path);
-        }
+        insert_env(env, "FERRUM_AFRICA__SQLITE_PATH", SQLITE_IN_CONTAINER);
+        insert_env(env, "FERRUM_AFRICA__OBJECTS_PATH", &data.objects);
     }
 
     if let Some(res) = cfg.resources.as_ref() {
@@ -480,49 +480,110 @@ fn apply_lab_kit_runtime_env(
         insert_env(env, "FERRUM_AUTH__REQUIRE_AUTH", "true");
     }
 
-    if needs_key_volume {
-        add_gateway_volume(merged, CRYPT4GH_KEY_VOLUME, CRYPT4GH_KEY_DIR_IN_CONTAINER)?;
-    }
-
-    Ok(())
+    mount_node_data(merged, &data)
 }
 
-/// Crypt4GH node key directory in the gateway container for S3 storage.
+/// Crypt4GH node key directory in the gateway container, where it cannot lie beside the objects.
 const CRYPT4GH_KEY_DIR_IN_CONTAINER: &str = "/data/ferrum/keys";
-/// Named volume that keeps the node key pair across container rebuilds.
-const CRYPT4GH_KEY_VOLUME: &str = "ferrum-crypt4gh-keys";
+/// The node's data folder in the gateway container.
+const DATA_IN_CONTAINER: &str = "/data";
+const SQLITE_IN_CONTAINER: &str = "/data/ferrum.db";
 
-/// Mounts a named volume into `ferrum-gateway` and declares it at the top level.
-fn add_gateway_volume(merged: &mut Value, volume: &str, target: &str) -> Result<(), DeployError> {
-    let root = merged
-        .as_mapping_mut()
-        .ok_or_else(|| DeployError::Msg("compose root must be a mapping".into()))?;
-    let gateway = root
-        .get_mut(Value::String("services".into()))
+/// Where the node keeps its data, on the host and in the container.
+///
+/// `lab-kit.toml` names folders of the host. The container sees only what is mounted: a host
+/// path in its settings is a folder inside the container, and that is gone with the container.
+pub(crate) struct NodeData {
+    /// Folder on the host for database, key and, mostly, objects.
+    host: String,
+    /// Object folder as the container sees it.
+    pub(crate) objects: String,
+    /// Object folder of its own on the host (an existing collection, for example).
+    objects_mount: Option<String>,
+}
+
+impl NodeData {
+    pub(crate) fn from_config(cfg: &LabKitConfig) -> Self {
+        let parent = |p: &str| {
+            Path::new(p)
+                .parent()
+                .map(|d| d.to_string_lossy().into_owned())
+                .filter(|d| !d.is_empty() && d != "/")
+        };
+        let host = cfg
+            .backend
+            .as_ref()
+            .and_then(|b| parent(&b.sqlite_path))
+            .unwrap_or_else(|| "~/.ferrum".into());
+        let drs = cfg.services.drs.as_ref();
+        let wanted = drs
+            .and_then(|d| d.posix.as_ref())
+            .map(|p| p.root.clone())
+            .or_else(|| cfg.backend.as_ref().map(|b| b.objects_path.clone()))
+            .unwrap_or_else(|| format!("{host}/objects"));
+        let inside = Path::new(&wanted)
+            .strip_prefix(&host)
+            .ok()
+            .map(|rest| rest.to_string_lossy().into_owned());
+        let (objects, objects_mount) = match inside {
+            // Never the folder itself: database and key would lie among the objects.
+            Some(rest) if rest.is_empty() => (format!("{DATA_IN_CONTAINER}/objects"), None),
+            Some(rest) => (format!("{DATA_IN_CONTAINER}/{rest}"), None),
+            None if drs.is_some_and(|d| d.s3.is_some()) => {
+                (format!("{DATA_IN_CONTAINER}/objects"), None)
+            }
+            None => (wanted.clone(), Some(wanted)),
+        };
+        Self {
+            host,
+            objects,
+            objects_mount,
+        }
+    }
+}
+
+/// Mounts the node's folders into `ferrum-gateway`, which then runs as their owner.
+fn mount_node_data(merged: &mut Value, data: &NodeData) -> Result<(), DeployError> {
+    let Some(gateway) = merged
+        .get_mut("services")
+        .and_then(|s| s.get_mut("ferrum-gateway"))
         .and_then(Value::as_mapping_mut)
-        .and_then(|s| s.get_mut(Value::String("ferrum-gateway".into())))
-        .and_then(Value::as_mapping_mut)
-        .ok_or_else(|| DeployError::Msg("ferrum-gateway service missing".into()))?;
+        .filter(|g| g.contains_key("image"))
+    else {
+        return Ok(());
+    };
+    let bind = |source: String, target: &str| -> Value {
+        let text = |s: &str| Value::String(s.into());
+        let mut mount = Mapping::new();
+        mount.insert(text("type"), text("bind"));
+        mount.insert(text("source"), Value::String(source));
+        mount.insert(text("target"), text(target));
+        // Docker would create a missing folder for root, and the gateway could not write there.
+        let mut options = Mapping::new();
+        options.insert(text("create_host_path"), Value::Bool(false));
+        mount.insert(text("bind"), Value::Mapping(options));
+        Value::Mapping(mount)
+    };
+    let home = |p: &str| match p.strip_prefix("~/") {
+        Some(rest) => format!("$HOME/{rest}"),
+        None => p.to_string(),
+    };
     let mounts = gateway
         .entry(Value::String("volumes".into()))
-        .or_insert_with(|| Value::Sequence(Vec::new()));
-    let mounts = mounts
+        .or_insert_with(|| Value::Sequence(Vec::new()))
         .as_sequence_mut()
         .ok_or_else(|| DeployError::Msg("ferrum-gateway.volumes must be a list".into()))?;
-    let mount = Value::String(format!("{volume}:{target}"));
-    if !mounts.contains(&mount) {
-        mounts.push(mount);
+    mounts.push(bind(
+        format!("${{FERRUM_DATA_DIR:-{}}}", home(&data.host)),
+        DATA_IN_CONTAINER,
+    ));
+    if let Some(dir) = &data.objects_mount {
+        mounts.push(bind(home(dir), dir));
     }
-    let top = root
-        .entry(Value::String("volumes".into()))
-        .or_insert_with(|| Value::Mapping(Mapping::new()));
-    if top.is_null() {
-        *top = Value::Mapping(Mapping::new());
-    }
-    top.as_mapping_mut()
-        .ok_or_else(|| DeployError::Msg("top-level volumes must be a mapping".into()))?
-        .entry(Value::String(volume.into()))
-        .or_insert_with(|| Value::Mapping(Mapping::new()));
+    gateway.insert(
+        Value::String("user".into()),
+        Value::String("${FERRUM_UID:-65532}:${FERRUM_GID:-65532}".into()),
+    );
     Ok(())
 }
 
@@ -938,24 +999,88 @@ secret_key = "SUPERSECRETSECRET"
         assert!(!merged.contains("SUPERSECRETKEY"));
         assert!(!merged.contains("SUPERSECRETSECRET"));
 
-        // Ferrum v0.5.0 needs a key directory for S3 (ADR-041): named volume + env.
+        // Ferrum v0.5.0 needs a key directory for S3 (ADR-041), and it has to outlive the container.
         let doc: Value = serde_yaml::from_str(&merged).unwrap();
-        let gw = &doc["services"]["ferrum-gateway"];
-        assert_eq!(
-            gw["environment"]["FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR"].as_str(),
-            Some("/data/ferrum/keys")
-        );
-        let mounts: Vec<&str> = gw["volumes"]
+        let key = doc["services"]["ferrum-gateway"]["environment"]
+            ["FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR"]
+            .as_str()
+            .unwrap();
+        assert!(mounted(&doc, key), "{key}");
+    }
+
+    /// Is this path of the container a folder of the host?
+    fn mounted(doc: &Value, path: &str) -> bool {
+        doc["services"]["ferrum-gateway"]["volumes"]
             .as_sequence()
             .unwrap()
             .iter()
-            .filter_map(Value::as_str)
-            .collect();
-        assert!(
-            mounts.contains(&"ferrum-crypt4gh-keys:/data/ferrum/keys"),
-            "{mounts:?}"
+            .filter_map(|m| m["target"].as_str())
+            .any(|t| Path::new(path).starts_with(t))
+    }
+
+    /// A node that loses database, files or key with its container is no node. Until Lab Kit
+    /// 0.3 every profile did: the settings named folders of the host, and nothing mounted them.
+    #[test]
+    fn every_profile_keeps_its_data_outside_the_container() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/profiles");
+        let mut seen = 0;
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let cfg = parse_config(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            let text = render_compose_yaml(&cfg, &fragments(), &ComposeOptions::default()).unwrap();
+            let doc: Value = serde_yaml::from_str(&text).unwrap();
+            let gateway = &doc["services"]["ferrum-gateway"];
+            if gateway["image"].is_null() {
+                continue;
+            }
+            seen += 1;
+            let env = &gateway["environment"];
+            for key in [
+                "FERRUM_STORAGE__BASE_PATH",
+                "FERRUM_DATABASE__URL",
+                "FERRUM_AFRICA__SQLITE_PATH",
+                "FERRUM_AFRICA__OBJECTS_PATH",
+                "FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR",
+            ] {
+                let Some(value) = env[key].as_str() else {
+                    continue;
+                };
+                if value.starts_with("postgres") {
+                    continue;
+                }
+                let value = value.trim_start_matches("sqlite:");
+                assert!(mounted(&doc, value), "{}: {key}={value}", path.display());
+            }
+            assert!(
+                env["FERRUM_DATABASE__URL"].is_string(),
+                "{}",
+                path.display()
+            );
+        }
+        assert!(seen >= 8, "{seen}");
+    }
+
+    #[test]
+    fn a_collection_of_the_institute_stays_where_it_is() {
+        let doc: Value = serde_yaml::from_str(&compose_for(include_str!(
+            "../../../config/profiles/full-elixir-node.toml"
+        )))
+        .unwrap();
+        let gateway = &doc["services"]["ferrum-gateway"];
+        assert_eq!(
+            gateway["environment"]["FERRUM_STORAGE__BASE_PATH"].as_str(),
+            Some("/srv/genomic-data")
         );
-        assert!(doc["volumes"]["ferrum-crypt4gh-keys"].is_mapping());
+        assert_eq!(
+            gateway["volumes"][1]["source"].as_str(),
+            Some("/srv/genomic-data")
+        );
+        assert!(mounted(
+            &doc,
+            gateway["environment"]["FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR"]
+                .as_str()
+                .unwrap()
+        ));
     }
 
     fn compose_for(toml: &str) -> String {

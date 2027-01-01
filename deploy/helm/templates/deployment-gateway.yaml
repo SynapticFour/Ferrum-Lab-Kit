@@ -4,6 +4,29 @@
 {{- if and $needsDb (not .Values.database.postgres.enabled) (not .Values.database.urlSecret) }}
 {{- fail "WES, TES and TRS keep their state in Postgres only: set database.postgres.enabled=true or database.urlSecret" }}
 {{- end }}
+{{- $s3 := eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
+{{- $objects := .Values.gateway.adapters.storage_base_path | default "/data/objects" }}
+{{- $ownObjects := and (not $s3) (not (hasPrefix "/data/" $objects)) }}
+{{- if not .Values.gateway.data.existingClaim }}
+# Database, objects and the node key. Kept when the release is removed: nothing else has them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ferrum-lab-kit.name" . }}-data
+  labels:
+    {{- include "ferrum-lab-kit.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.gateway.data.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.gateway.data.size }}
+---
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -26,6 +49,9 @@ metadata:
   name: {{ include "ferrum-lab-kit.name" . }}-gateway
 spec:
   replicas: 1
+  # One database file and one volume: the old pod goes before the new one comes.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/component: gateway
@@ -35,6 +61,11 @@ spec:
         app.kubernetes.io/component: gateway
         {{- include "ferrum-lab-kit.labels" . | nindent 8 }}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
       {{- if .Values.database.postgres.enabled }}
       initContainers:
         - name: wait-for-db
@@ -62,13 +93,11 @@ spec:
             - name: FERRUM_SERVICES__ENABLE_TRS
               value: {{ .Values.gateway.enable.trs | quote }}
             {{- with .Values.gateway.adapters }}
-            {{- if .storage_backend }}
             - name: FERRUM_STORAGE__BACKEND
-              value: {{ .storage_backend | quote }}
-            {{- end }}
-            {{- if .storage_base_path }}
+              value: {{ .storage_backend | default "local" | quote }}
+            {{- if not $s3 }}
             - name: FERRUM_STORAGE__BASE_PATH
-              value: {{ .storage_base_path | quote }}
+              value: {{ $objects | quote }}
             {{- end }}
             {{- if .s3_endpoint }}
             - name: FERRUM_STORAGE__S3_ENDPOINT
@@ -99,7 +128,11 @@ spec:
               value: {{ .tes_slurm_partition | quote }}
             {{- end }}
             {{- end }}
-            {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
+            {{- if $ownObjects }}
+            - name: FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR
+              value: /data/ferrum/keys
+            {{- end }}
+            {{- if $s3 }}
             {{- $_ := required "S3 storage needs gateway.crypt4gh.keySecret: Ferrum v0.5.0 encrypts uploads by default and does not start without a node key (ADR-041)" .Values.gateway.crypt4gh.keySecret }}
             - name: FERRUM_ENCRYPTION__CRYPT4GH_KEY_DIR
               value: /data/ferrum/keys
@@ -120,6 +153,9 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.database.urlSecret }}
                   key: url
+            {{- else }}
+            - name: FERRUM_DATABASE__URL
+              value: "sqlite:/data/ferrum.db"
             {{- end }}
             {{- if .Values.solum.enabled }}
             - name: FERRUM_SOLUM__BASE_URL
@@ -131,23 +167,37 @@ spec:
                   key: sidecar-token
                   optional: true
             {{- end }}
-          {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
           volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if $ownObjects }}
+            - name: objects
+              mountPath: {{ $objects | quote }}
+            {{- end }}
+            {{- if $s3 }}
             - name: crypt4gh-keys
               mountPath: /data/ferrum/keys
               readOnly: true
-          {{- end }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /health
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
-      {{- if eq (.Values.gateway.adapters.storage_backend | default "") "s3" }}
       volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.gateway.data.existingClaim | default (printf "%s-data" (include "ferrum-lab-kit.name" .)) }}
+        {{- if $ownObjects }}
+        - name: objects
+          persistentVolumeClaim:
+            claimName: {{ required (printf "gateway.adapters.storage_base_path is %s: name the claim with that folder in gateway.data.objectsClaim" $objects) .Values.gateway.data.objectsClaim }}
+        {{- end }}
+        {{- if $s3 }}
         - name: crypt4gh-keys
           secret:
             secretName: {{ .Values.gateway.crypt4gh.keySecret }}
-            defaultMode: 0400
-      {{- end }}
+            defaultMode: 0440
+        {{- end }}
 {{- end }}

@@ -123,6 +123,38 @@ jobs:
         if: failure()
         run: docker ps -a; docker ps -aq | while read -r c; do docker logs --tail 40 "$c" 2>&1 | sed "s/^/$c /"; done
 
+  # The chart on a real cluster: the pod goes, the file stays.
+  first-start-helm:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.16.4
+      - name: Cluster
+        run: kind create cluster --wait 120s
+      - name: Install, upload, lose the pod, read
+        run: |
+          helm install lab deploy/helm --set gateway.enabled=true --set gateway.enable.drs=true \
+            --set gateway.enable.beacon=true --wait --timeout 8m
+          forward() {
+            kubectl port-forward svc/ferrum-lab-kit-gateway 8080:8080 >/dev/null &
+            curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health
+          }
+          forward
+          printf '>c\nACGT\n' > probe.fasta
+          id="$(curl -fsS -F file=@probe.fasta http://127.0.0.1:8080/api/v1/drs/ingest/file | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+          kill %1
+          kubectl delete pod -l app.kubernetes.io/component=gateway --wait
+          kubectl rollout status deploy/ferrum-lab-kit-gateway --timeout 5m
+          forward
+          curl -fsS "http://127.0.0.1:8080/api/v1/drs/objects/$id/stream" | cmp - probe.fasta
+      - name: Logs
+        if: failure()
+        run: kubectl describe pods; kubectl logs -l app.kubernetes.io/component=gateway --tail 60
+
   # ARM: main / manual only
   build-arm64:
     if: |

@@ -153,19 +153,10 @@ fn copy_pi_fragments(
 fn rewrite_compose_paths_for_kit(compose_path: &Path) -> Result<(), DeployError> {
     let raw = fs::read_to_string(compose_path)?;
     // Generated compose may still reference repo-root defaults; pin kit-relative paths.
-    let patched = raw
-        .replace(
-            "${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}",
-            "${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}",
-        )
-        .replace(
-            "${GA4GH_INFRA_SECRETS_DIR:-deploy/docker-compose/ga4gh-infra-secrets}",
-            "${GA4GH_INFRA_SECRETS_DIR:-./deploy/docker-compose/ga4gh-infra-secrets}",
-        )
-        .replace(
-            "${SOLUM_DOCKER_CONTEXT:-deploy/docker-compose}",
-            "${SOLUM_DOCKER_CONTEXT:-./deploy/docker-compose}",
-        );
+    let patched = raw.replace(
+        "${SOLUM_DOCKER_CONTEXT:-deploy/docker-compose}",
+        "${SOLUM_DOCKER_CONTEXT:-./deploy/docker-compose}",
+    );
     fs::write(compose_path, patched)?;
     Ok(())
 }

@@ -8,15 +8,10 @@
 
 services:
   ferrum-gateway:
-    # The data folder belongs to the person who installs, so the gateway runs as that person.
-    # install-edge.sh and the Raspberry Pi kit write both numbers into .env.
-    user: "${FERRUM_UID:-65532}:${FERRUM_GID:-65532}"
     environment:
-      # SQLite backend (Africa Prompt 1)
+      # SQLite backend. Paths, the data folder and its owner come from the generator.
       FERRUM_AFRICA__OFFLINE_FIRST: "true"
       FERRUM_AFRICA__MAX_MEMORY_MB: "3072"
-      FERRUM_AFRICA__SQLITE_PATH: "/data/ferrum.db"
-      FERRUM_AFRICA__OBJECTS_PATH: "/data/objects"
 
       # Power monitor (Africa Prompt 3)
       FERRUM_AFRICA__POWER_ENABLED: "true"
@@ -30,18 +25,8 @@ services:
       # Bandwidth adaptive (Africa Prompt 3)
       FERRUM_BANDWIDTH_ADAPTIVE: "true"
 
-    volumes:
-      - ferrum-edge-data:/data
     deploy:
       resources:
         limits:
           memory: 3G      # Ferrum share of the Pi 5 8GB board (ADR-026)
           cpus: "3.5"     # leave 0.5 CPU for OS
-
-volumes:
-  ferrum-edge-data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: "${FERRUM_DATA_DIR:-$HOME/.ferrum}"

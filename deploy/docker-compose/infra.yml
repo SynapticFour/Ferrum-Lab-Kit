@@ -20,7 +20,7 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:9100:9100"
     volumes:
-      - ${GA4GH_INFRA_SECRETS_DIR:-deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
+      - ${GA4GH_INFRA_SECRETS_DIR:-./deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:9100/.well-known/openid-configuration"]
       interval: 5s
@@ -37,8 +37,8 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:8181:8081"
     volumes:
-      - ${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}/visa-registry.toml:/config/visa-registry.toml:ro
-      - ${GA4GH_INFRA_SECRETS_DIR:-deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
+      - ${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}/visa-registry.toml:/config/visa-registry.toml:ro
+      - ${GA4GH_INFRA_SECRETS_DIR:-./deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
       - ga4gh-visa-registry-data:/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/service-info"]
@@ -55,7 +55,7 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:8182:8082"
     volumes:
-      - ${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}/duo-service.toml:/config/duo-service.toml:ro
+      - ${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}/duo-service.toml:/config/duo-service.toml:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8082/service-info"]
       interval: 5s
@@ -72,7 +72,7 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:8183:8083"
     volumes:
-      - ${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}/service-registry.toml:/config/service-registry.toml:ro
+      - ${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}/service-registry.toml:/config/service-registry.toml:ro
       - ga4gh-service-registry-data:/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/service-info"]
@@ -91,7 +91,7 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:8190:8090"
     volumes:
-      - ${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}/access-decision-service.toml:/config/access-decision-service.toml:ro
+      - ${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}/access-decision-service.toml:/config/access-decision-service.toml:ro
       - ga4gh-ads-data:/data
     depends_on:
       visa-registry:
@@ -114,8 +114,8 @@ services:
     ports:
       - "${GA4GH_INFRA_BIND:-127.0.0.1}:8180:8080"
     volumes:
-      - ${GA4GH_INFRA_CONFIG_DIR:-deploy/docker-compose/ga4gh-infra-config}/broker.toml:/config/broker.toml:ro
-      - ${GA4GH_INFRA_SECRETS_DIR:-deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
+      - ${GA4GH_INFRA_CONFIG_DIR:-./deploy/docker-compose/ga4gh-infra-config}/broker.toml:/config/broker.toml:ro
+      - ${GA4GH_INFRA_SECRETS_DIR:-./deploy/docker-compose/ga4gh-infra-secrets}:/secrets:ro
     depends_on:
       mock-idp:
         condition: service_healthy
