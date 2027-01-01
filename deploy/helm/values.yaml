@@ -20,6 +20,10 @@ gateway:
     tes: false
     beacon: false
     trs: false
+  # Without an identity provider: a Secret with key `jwt-secret` (openssl rand -hex 32).
+  # Put FERRUM_JWT_SECRET=<the same> into a file for `lab-kit token --env-file`.
+  auth:
+    jwtSecretName: ""
   # Database (without Postgres), objects (without S3) and node key. The claim stays when the
   # release is removed.
   data:

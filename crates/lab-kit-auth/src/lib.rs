@@ -5,11 +5,13 @@
 #![forbid(unsafe_code)]
 
 mod error;
+mod local_token;
 mod ls_login;
 mod passport;
 mod provider;
 
 pub use error::AuthError;
+pub use local_token::{local_token, ROLES};
 pub use ls_login::{KeycloakOidc, LdapAuth, LsLoginOidc};
 pub use passport::{
     access_tier_for_beacon, access_tier_for_beacon_with, dataset_matches, verify_visa_jwt,

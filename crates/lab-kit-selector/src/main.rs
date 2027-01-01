@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Context;
 use clap::{Parser, Subcommand};
 use dialoguer::{theme::ColorfulTheme, Confirm, Input, MultiSelect, Select};
-use lab_kit_auth::LsLoginOidc;
+use lab_kit_auth::{local_token, LsLoginOidc, ROLES};
 use lab_kit_core::{
     load_config, load_named_config, load_profile_template, oidc_client_secret_placeholder,
     AuthProviderKind, AuthSection, BeaconAccessLevel, BeaconServiceConfig, LabKitConfig,
@@ -72,6 +72,22 @@ enum Command {
     },
     /// Call Ferrum **`/api/v1/ingest/*`** (machine ingest). See Ferrum `docs/INGEST-LAB-KIT.md`.
     Ingest(IngestCmd),
+    /// Print a token for a node without an identity provider, signed with its own secret.
+    /// `export FERRUM_TOKEN="$(lab-kit token)"`
+    Token {
+        /// File with FERRUM_JWT_SECRET (install-edge.sh writes it).
+        #[arg(long, default_value = ".env")]
+        env_file: PathBuf,
+        /// Who it is: uploaded files belong to this name.
+        #[arg(long, env = "USER", default_value = "lab")]
+        name: String,
+        /// collector uploads, analyst reads and analyses, admin may do everything.
+        #[arg(long, default_value = "collector", value_parser = ROLES)]
+        role: String,
+        /// How long it is valid, 24 hours at most.
+        #[arg(long, default_value_t = 12)]
+        hours: u64,
+    },
     /// Optional MII Connect helpers (delegates to `ferrum mii ...`).
     Mii {
         #[command(subcommand)]
@@ -582,6 +598,28 @@ async fn main() -> anyhow::Result<()> {
             }
         }
         Command::Ingest(cmd) => run_ingest(cmd).await?,
+        Command::Token {
+            env_file,
+            name,
+            role,
+            hours,
+        } => {
+            let text = std::fs::read_to_string(&env_file)
+                .with_context(|| format!("read {}", env_file.display()))?;
+            let secret = text
+                .lines()
+                .rev()
+                .find_map(|l| l.strip_prefix("FERRUM_JWT_SECRET="))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .with_context(|| {
+                    format!(
+                        "no FERRUM_JWT_SECRET in {}. With ga4gh-infra people sign in there instead",
+                        env_file.display()
+                    )
+                })?;
+            println!("{}", local_token(secret, &name, &role, hours)?);
+        }
         Command::Mii { action } => run_mii(action)?,
         Command::License { action } => run_license(action)?,
         Command::Adapters { action } => match action {

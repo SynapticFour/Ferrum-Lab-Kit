@@ -50,8 +50,7 @@ Kit contents: `lab-kit.toml`, `docker-compose.yml`, `.env` (ARM64 image), `READM
 ### B. Install directly on the Pi
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SynapticFour/Ferrum-Lab-Kit/main/install-edge.sh | bash
-# or from a clone:
+git clone --depth 1 https://github.com/SynapticFour/Ferrum-Lab-Kit.git && cd Ferrum-Lab-Kit
 ./install-edge.sh
 ./install-edge.sh --with-solum
 ./install-edge.sh --with-infra --with-solum

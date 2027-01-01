@@ -38,7 +38,7 @@ The stack needs Docker:
 make up
 ```
 
-You should see the gateway answer at `http://127.0.0.1:8080/health`. Stop with `make down`. Remove volumes with `make destroy`.
+You should see the gateway answer at `http://127.0.0.1:8080/health`. Stop with `make down`. Database, files and key stay in `~/.ferrum`. To upload a file you need a token: [Getting started](docs/GETTING-STARTED.md#write-and-read-protected-data).
 
 Optional companions in this repository, on the same pin: `make up-with-infra`, `make up-with-solum`, and `make up-with-infra-solum`. Those companions are [ga4gh-infra](https://github.com/SynapticFour/ga4gh-infra) and [Solum](https://github.com/SynapticFour/Solum). This tool does not start them from their own repositories.
 

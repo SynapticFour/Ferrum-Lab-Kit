@@ -191,6 +191,15 @@ fn pi_env_file(
     ));
     out.push('\n');
 
+    if !want_infra {
+        out.push_str("# Signs the tokens of `lab-kit token --env-file .env`. Keep it secret.\n");
+        out.push_str(&format!(
+            "FERRUM_JWT_SECRET={}{}\n\n",
+            uuid::Uuid::new_v4().simple(),
+            uuid::Uuid::new_v4().simple()
+        ));
+    }
+
     if want_infra {
         out.push_str("GA4GH_IMAGE_PREFIX=ghcr.io/synapticfour\n");
         out.push_str("GA4GH_INFRA_CONFIG_DIR=./deploy/docker-compose/ga4gh-infra-config\n");
@@ -284,6 +293,16 @@ curl -fsS http://127.0.0.1:8080/health
 curl -fsS http://127.0.0.1:8080/ga4gh/beacon/v2/info
 curl -fsS http://127.0.0.1:8080/ga4gh/drs/v1/service-info
 {solum_verify}{infra_verify}
+```
+
+## Write and read protected data
+
+Without ga4gh-infra, where a `lab-kit` program is at hand (`.env` holds the secret; keep both safe):
+
+```bash
+export FERRUM_GATEWAY_URL=http://127.0.0.1:8080
+export FERRUM_TOKEN="$(lab-kit token --env-file .env --name ada)"
+lab-kit ingest upload --file reads.fastq.gz
 ```
 
 ## What this kit is (and is not)

@@ -285,6 +285,11 @@ main() {
   if [[ "$(id -u)" -eq 0 ]]; then
     chown "${SUDO_UID:-0}:${SUDO_GID:-0}" "$DATA_DIR" "$DATA_DIR/objects"
   fi
+  # Nobody reads or writes protected data without a token. With ga4gh-infra people sign in
+  # there; without it `lab-kit token` signs one with this secret.
+  if [[ "$WITH_INFRA" -eq 0 ]]; then
+    set_env_default FERRUM_JWT_SECRET "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  fi
   if [[ "$WITH_SOLUM" -eq 1 ]]; then
     set_env_default SOLUM_SIDECAR_TOKEN "solum-$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
   fi
@@ -341,6 +346,10 @@ main() {
       echo "  Solum sidecar:   http://127.0.0.1:8787"
     fi
     echo ""
+    if [[ "$WITH_INFRA" -eq 0 ]]; then
+      echo "  Upload a file:   export FERRUM_TOKEN=\"\$($lab_kit token)\""
+      echo "                   $lab_kit ingest upload --file FILE"
+    fi
     echo "  Conformance:  lab-kit conformance run --config ${CONFIG}"
     echo "  Status:       lab-kit status --config ${CONFIG}"
     echo ""
