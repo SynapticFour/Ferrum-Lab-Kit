@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **`make up` works again on a machine that never ran it.** `install-edge.sh` read the path of `lab-kit` together with its own progress lines and stopped with "Error 127". On macOS `scripts/stack-up.sh` also stopped at an empty option list. CI now runs the start from the README: start, upload a file, stop, start again, read it, remove.
+
 - **Pin Ferrum v0.5.7** (`9fde0000`): crate and images. v0.5.7 adds the residency proof per object and in-node compute reads (R1).
 
 - **Pin Ferrum v0.5.6** (`6d32cd11`): crate and images (`:v0.5.6`, `-edge`, `-edge-infra`, `-drs`, `-compute`, the single-standard `-trs`, `-beacon`, `-htsget`, `-wes`, `-tes`). v0.5.6 brings edge-to-hub sync end to end (F5) and federated sample filters (F1).

@@ -167,6 +167,7 @@ install_docker_apt() {
   echo "==> Docker installed."
 }
 
+# Only the path goes to stdout: the caller reads it from there.
 install_lab_kit_binary() {
   local arch bin_name dest
   arch="$(detect_arch)"
@@ -176,27 +177,27 @@ install_lab_kit_binary() {
   mkdir -p "$(dirname "$dest")"
 
   if [[ -x "$ROOT/bin/lab-kit" ]]; then
-    echo "==> Using bundled lab-kit: $ROOT/bin/lab-kit"
+    echo "==> Using bundled lab-kit: $ROOT/bin/lab-kit" >&2
     install -m 0755 "$ROOT/bin/lab-kit" "$dest"
     echo "$dest"
     return 0
   fi
   if [[ -x "$ROOT/bin/$bin_name" ]]; then
-    echo "==> Using bundled $bin_name"
+    echo "==> Using bundled $bin_name" >&2
     install -m 0755 "$ROOT/bin/$bin_name" "$dest"
     echo "$dest"
     return 0
   fi
 
   if command -v cargo >/dev/null 2>&1 && [[ -f "$ROOT/Cargo.toml" ]]; then
-    echo "==> Building lab-kit from source..."
+    echo "==> Building lab-kit from source..." >&2
     cargo build --release -p lab-kit-selector --locked
     install -m 0755 "$ROOT/target/release/lab-kit" "$dest"
     echo "$dest"
     return 0
   fi
 
-  echo "==> Downloading lab-kit release (${LAB_KIT_VERSION}, ${arch})..."
+  echo "==> Downloading lab-kit release (${LAB_KIT_VERSION}, ${arch})..." >&2
   local url tmp
   tmp="$(mktemp)"
   if [[ "$LAB_KIT_VERSION" == "latest" ]]; then

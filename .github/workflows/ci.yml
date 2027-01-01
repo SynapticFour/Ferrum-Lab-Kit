@@ -93,6 +93,36 @@ jobs:
       - name: install-edge.sh syntax check
         run: bash -n install-edge.sh
 
+  # What the README promises, on an empty machine: start, answer, stop, start again, remove.
+  first-start:
+    if: github.actor != 'dependabot[bot]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [up, up-with-infra-solum]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100
+      - uses: Swatinem/rust-cache@v2
+      - name: make ${{ matrix.target }}
+        run: make ${{ matrix.target }}
+      - name: The gateway answers and keeps a file over a restart
+        run: |
+          base=http://127.0.0.1:8080
+          curl -fsS "$base/health"
+          printf '>c\nACGT\n' > probe.fasta
+          id="$(curl -fsS -F file=@probe.fasta "$base/api/v1/drs/ingest/file" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+          make down
+          make ${{ matrix.target }}
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors "$base/api/v1/drs/objects/$id/stream" | cmp - probe.fasta
+      - name: make destroy
+        run: make destroy
+      - name: Logs
+        if: failure()
+        run: docker ps -a; docker ps -aq | while read -r c; do docker logs --tail 40 "$c" 2>&1 | sed "s/^/$c /"; done
+
   # ARM: main / manual only
   build-arm64:
     if: |

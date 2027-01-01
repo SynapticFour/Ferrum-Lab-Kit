@@ -50,7 +50,7 @@ if [[ ! -f "$COMPOSE_OUT" ]]; then
   if [[ "$WITH_SOLUM" -eq 1 ]]; then
     args+=(--with-solum)
   fi
-  exec "$ROOT/install-edge.sh" "${args[@]}"
+  exec "$ROOT/install-edge.sh" ${args[@]+"${args[@]}"}
 fi
 
 if [[ "$WITH_INFRA" -eq 1 ]] && ! grep -qE 'aai-broker|8180' "$COMPOSE_OUT" 2>/dev/null; then
