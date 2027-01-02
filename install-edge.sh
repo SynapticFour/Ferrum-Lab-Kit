@@ -103,7 +103,7 @@ default_ferrum_image() {
   # Last resort, only when the pin file above is missing. Kept at the release this
   # commit pins: it sat at v0.5.10 for ten releases, so a lost pin file would have
   # installed a year-old edge image without saying so.
-  echo "ghcr.io/synapticfour/ferrum:v0.5.26-edge"
+  echo "ghcr.io/synapticfour/ferrum:v0.5.27-edge"
 }
 
 merge_env_file() {

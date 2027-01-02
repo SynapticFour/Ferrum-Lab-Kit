@@ -1,3 +1,3 @@
 # Ferrum edge + ga4gh-infra hooks (clearinghouse / discovery). Override with FERRUM_IMAGE.
 # Bumped with ./scripts/bump-ferrum.sh.
-ghcr.io/synapticfour/ferrum:650f00b153a47791b15f3303026777660e8e50dd-edge-infra
+ghcr.io/synapticfour/ferrum:cc0a4168b0facae83d515681ba0cda059389b217-edge-infra
